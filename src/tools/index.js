@@ -1,10 +1,11 @@
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { writeFile, mkdir } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { generateMindmap } from '../generator/mindmap.js'
 import { generateFlowchart } from '../generator/flowchart.js'
 import { isPathInside, realPathSmart, toDisplayPath } from '../lib/paths.js'
+import { atomicWriteFile } from '../lib/atomic-write.js'
 
 /**
  * Resolves whiteboard target path: defaults to unified whiteboard store
@@ -53,18 +54,31 @@ function resolveTargetPath(rawPath, defaultName, ctx, getWorkspaces, sessionCwd,
     : resolve(whiteboardDir, basename(name))
 }
 
+function isBoardName(p) {
+  const lower = String(p).toLowerCase()
+  return lower.endsWith('.drawnix') || lower.endsWith('.drawnix.json')
+}
+
+function isExistingFile(p) {
+  try { return statSync(p).isFile() } catch { return false }
+}
+
 /** Locate an existing .drawnix in whiteboard library or any registered workspace. */
 function findExistingBoard(rawPath, ctx, getWorkspaces, sessionCwd, getWhiteboardDir) {
   const primary = resolveTargetPath(rawPath, '白板.drawnix', ctx, getWorkspaces, sessionCwd, getWhiteboardDir)
   if (existsSync(primary)) return primary
   if (!rawPath || isAbsolute(rawPath)) return primary
 
-  const rel = String(rawPath).trim().replace(/^[/\\]+/, '')
+  // 回退搜索沿用 primary 的补后缀规则：原先直接用原始 rel，'package.json'、目录名都会命中
+  // 并被广播成 OPEN_BOARD，而 'foo' 又找不到工作区里的 foo.drawnix。
+  let rel = String(rawPath).trim().replace(/^[/\\]+/, '')
+  if (!isBoardName(rel)) rel += '.drawnix'
   const workspaces = getWorkspaces(ctx)
   const searchRoots = [sessionCwd, ...workspaces.map(ws => ws?.path)].filter(Boolean)
   for (const root of searchRoots) {
-    const candidate = resolve(root, rel)
-    if (existsSync(candidate) && isPathInside(candidate, root)) {
+    // 先 realpath 再做包含校验，避免工作区内指向外部的符号链接；只接受普通文件
+    const candidate = realPathSmart(resolve(root, rel))
+    if (isExistingFile(candidate) && isPathInside(candidate, root)) {
       return candidate
     }
   }
@@ -72,9 +86,29 @@ function findExistingBoard(rawPath, ctx, getWorkspaces, sessionCwd, getWhiteboar
 }
 
 /** Shared write + broadcast + display-name pipeline for create/open tools. */
-async function writeBoard(targetPath, boardData, broadcastEvent) {
+async function writeBoard(targetPath, boardData, broadcastEvent, options = {}) {
+  // Create tools must never silently destroy an existing board. Callers can opt in
+  // with overwrite:true when they explicitly intend to replace a file.
+  if (options.overwrite !== true && existsSync(targetPath)) {
+    throw new Error(`目标白板已存在，已中止覆盖：${toDisplayPath(targetPath)}。如需覆盖请设置 overwrite: true，或更换 filePath。`)
+  }
   await mkdir(dirname(targetPath), { recursive: true })
-  await writeFile(targetPath, JSON.stringify(boardData, null, 2), 'utf-8')
+  const data = JSON.stringify(boardData, null, 2)
+  if (options.overwrite === true) {
+    // 显式覆盖已有画板：走原子写入，写入中断不会截断原文件
+    await atomicWriteFile(targetPath, data)
+  } else {
+    // 上面的 existsSync 与写入之间隔着 await，并行的同名工具调用会互相覆盖；
+    // flag 'wx'（O_EXCL）让文件系统原子地拒绝已存在的文件。
+    try {
+      await writeFile(targetPath, data, { encoding: 'utf-8', flag: 'wx' })
+    } catch (err) {
+      if (err?.code === 'EEXIST') {
+        throw new Error(`目标白板已存在，已中止覆盖：${toDisplayPath(targetPath)}。如需覆盖请设置 overwrite: true，或更换 filePath。`)
+      }
+      throw err
+    }
+  }
 
   const relPath = toDisplayPath(targetPath)
   if (typeof broadcastEvent === 'function') {
@@ -91,6 +125,12 @@ async function writeBoard(targetPath, boardData, broadcastEvent) {
 const FILE_PATH_PARAM = {
   type: 'string',
   description: '保存的文件相对路径，例如 docs/architecture.drawnix。若未指定或无后缀，自动补齐 .drawnix',
+}
+
+/** Shared overwrite guard: never destroy an existing board unless the caller opts in. */
+const OVERWRITE_PARAM = {
+  type: 'boolean',
+  description: '目标白板已存在时是否允许覆盖，默认 false；为 false 会返回冲突错误，避免误删已有画板',
 }
 
 const SUCCESS_OUTPUT_PROPS = {
@@ -147,6 +187,7 @@ export function registerWhiteboardTools(ctx, options = {}) {
             enum: ['right', 'standard'],
             description: "思维导图展开方向：'right' (单侧右侧展开，默认) 或 'standard' (中心双侧发散)",
           },
+          overwrite: OVERWRITE_PARAM,
         },
         required: ['root'],
         additionalProperties: false,
@@ -167,7 +208,7 @@ export function registerWhiteboardTools(ctx, options = {}) {
       async execute(args, exec) {
         try {
           const targetPath = resolveTargetPath(args.filePath, `${args.title || '思维导图'}.drawnix`, ctx, getWorkspaces, sessionCwdOf(exec), getWhiteboardDir)
-          const result = await writeBoard(targetPath, generateMindmap(args), broadcastEvent)
+          const result = await writeBoard(targetPath, generateMindmap(args), broadcastEvent, { overwrite: args.overwrite === true })
           return { success: true, ...result, message: `成功生成思维导图文件 ${result.filePath}` }
         } catch (err) {
           throw new Error(`生成思维导图失败: ${err.message}`)
@@ -222,6 +263,7 @@ export function registerWhiteboardTools(ctx, options = {}) {
               additionalProperties: false,
             },
           },
+          overwrite: OVERWRITE_PARAM,
         },
         required: ['nodes', 'edges'],
         additionalProperties: false,
@@ -243,7 +285,7 @@ export function registerWhiteboardTools(ctx, options = {}) {
       async execute(args, exec) {
         try {
           const targetPath = resolveTargetPath(args.filePath, `${args.title || '系统架构图'}.drawnix`, ctx, getWorkspaces, sessionCwdOf(exec), getWhiteboardDir)
-          const result = await writeBoard(targetPath, generateFlowchart(args), broadcastEvent)
+          const result = await writeBoard(targetPath, generateFlowchart(args), broadcastEvent, { overwrite: args.overwrite === true })
           return {
             success: true,
             ...result,
@@ -281,6 +323,10 @@ export function registerWhiteboardTools(ctx, options = {}) {
         const targetPath = findExistingBoard(args.filePath, ctx, getWorkspaces, sessionCwdOf(exec), getWhiteboardDir)
         if (!existsSync(targetPath)) {
           throw new Error(`找不到白板文件: ${args.filePath}`)
+        }
+        // 广播前再确认一次是白板文件（例如绝对路径传入了目录或其它类型文件）
+        if (!isBoardName(targetPath) || !isExistingFile(targetPath)) {
+          throw new Error(`不是白板文件（需要 .drawnix 或 .drawnix.json）: ${args.filePath}`)
         }
         const relPath = toDisplayPath(targetPath)
         if (typeof broadcastEvent === 'function') {

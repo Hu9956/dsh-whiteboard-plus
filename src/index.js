@@ -1,10 +1,11 @@
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { readdir, stat, readFile, writeFile, mkdir, rename, unlink } from 'node:fs/promises'
 import { basename, relative, join, normalize, resolve, sep, dirname, extname, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { registerWhiteboardTools } from './tools/index.js'
 import { realPathSmart, isPathInside, sanitizeFilename } from './lib/paths.js'
+import { atomicWriteFile } from './lib/atomic-write.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const distRoot = resolve(here, '../dist-web')
@@ -30,12 +31,9 @@ function broadcastEvent(type, data) {
   const payload = `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`
   for (const client of sseClients) {
     try {
-      const ok = client.write(payload)
-      if (!ok) {
-        // backpressure: give it one drain cycle; if the socket is dead the
-        // 'close' handler on req will remove it soon.
-        client.once?.('drain', () => {})
-      }
+      // 原先 write 返回 false 时注册一个空的 once('drain')，不影响任何行为，已删除；
+      // 死连接由 req 的 'close' 回调移出集合。
+      client.write(payload)
     } catch {
       sseClients.delete(client)
     }
@@ -126,11 +124,15 @@ const MIME = {
   '.woff2': 'font/woff2',
 }
 
+// 名称与版本只在 package.json 维护一处：此前两处手工同步已漂移过（0.2.13 vs 0.2.12）。
+// src/index.js 与 lib/index.js 解析 '../package.json' 都指向包根目录。
+const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+
 export const manifest = {
   apiVersion: 'dsh-std/v1',
   kind: 'Presentation',
-  name: '@kewen/dsh-whiteboard-plus',
-  version: '0.2.12',
+  name: pkg.name,
+  version: pkg.version,
 }
 
 /** Helper to parse JSON body from incoming HTTP request */
@@ -168,15 +170,8 @@ function getWorkspaces(ctx) {
   const list = []
   try {
     const registry = ctx.get('workspaceRegistry') || ctx.workspaceRegistry
+    // 官方 WorkspaceRegistry 没有 current/getActive，只用 list()。
     if (registry) {
-      const active = registry.current || (typeof registry.getActive === 'function' ? registry.getActive() : null)
-      if (active?.path) {
-        list.push({
-          id: active.id || active.path,
-          path: resolve(active.path),
-          title: active.title || basename(active.path),
-        })
-      }
       if (typeof registry.list === 'function') {
         const items = registry.list()
         for (const item of items) {
@@ -201,15 +196,8 @@ function getWorkspaces(ctx) {
     })
   }
 
-  if (list.length === 0) {
-    const home = process.env.HOME || '/tmp'
-    list.push({
-      id: 'fallback',
-      path: resolve(home),
-      title: 'Home',
-    })
-  }
-
+  // 不再在 list 为空时把整个 HOME 当作允许根（从 Finder 启动时 cwd 是 '/'，会触发）：
+  // 范围过大。所有调用方都会单独把白板库 whiteboardDir 加进允许根，白板库不受影响。
   return list
 }
 
@@ -252,60 +240,40 @@ async function findDrawnixFiles(dir, maxDepth = 6, currentDepth = 0) {
   return files.sort((a, b) => b.mtime - a.mtime)
 }
 
-function getCorsHeaders(req) {
-  const headers = {}
-  const origin = req?.headers?.origin
-  if (origin) {
-    try {
-      const u = new URL(origin)
-      if (u.hostname === '127.0.0.1' || u.hostname === 'localhost' || u.hostname === '[::1]' || u.hostname === '::1') {
-        headers['access-control-allow-origin'] = origin
-        headers['access-control-allow-methods'] = 'GET, POST, OPTIONS'
-        headers['access-control-allow-headers'] = 'content-type'
-        headers['access-control-allow-credentials'] = 'true'
-      }
-    } catch {}
-  }
-  return headers
-}
-
+// iframe 与宿主同源，所有调用方都用相对路径，不需要 CORS。原先对任意 localhost 端口
+// 回显 ACAO + credentials，等于允许本机其它端口的网页跨源读写/删除白板，已删除。
 function sendJson(res, statusCode, data, req) {
-  const cors = getCorsHeaders(req)
   res.writeHead(statusCode, {
     'content-type': 'application/json; charset=utf-8',
     'cache-control': 'no-cache, no-store, must-revalidate',
-    ...cors,
   })
   res.end(JSON.stringify(data))
 }
 
 export function apply(ctx) {
-  ctx.inject(['webServer'], (scope) => {
+  // 注入 connection：官方 webServer 按路径匹配后直接调 handler，不做鉴权；每条路由需自己
+  // 先问 connection.requestRejection（Host/Origin 围栏防 DNS rebinding 与跨站调用，
+  // 登录 cookie 认证浏览器调用方）。写法照官方 open-in-app。
+  ctx.inject(['webServer', 'connection'], (scope) => {
+    // 插件卸载/重载时只注销路由不会结束已建立的 SSE 响应，这里一并关闭并清空集合。
+    scope.effect(() => () => {
+      for (const c of sseClients) {
+        try { c.end() } catch {}
+      }
+      sseClients.clear()
+    }, 'drawnix: close sse clients')
+
     scope.effect(() => scope.webServer.register({
       kind: 'prefix',
       path: '/drawnix',
       handler: async (req, res) => {
-        // Handle CORS Preflight
-        if (req.method === 'OPTIONS') {
-          const cors = getCorsHeaders(req)
-          res.writeHead(204, cors)
+        // 静态资源、SSE、所有 API 都先过官方围栏；iframe 同源加载会自动带上登录 cookie。
+        // 取代原先自写的 loopback Origin 检查（它不看 Host，挡不住 rebinding 后的同源 GET）。
+        const rejection = scope.connection.requestRejection(req)
+        if (rejection !== undefined) {
+          res.statusCode = rejection
           res.end()
           return
-        }
-
-        // CSRF guard: browsers send Origin on every cross-site request
-        // (including no-cors simple POSTs). Reject mutating verbs whose
-        // Origin is present and not loopback. GET/OPTIONS stay open — they
-        // only read data and legitimately run from the loopback SPA.
-        const reqOrigin = req?.headers?.origin
-        if (req.method !== 'GET' && req.method !== 'OPTIONS' && req.method !== 'HEAD' && reqOrigin) {
-          let originHost = ''
-          try { originHost = new URL(reqOrigin).hostname } catch {}
-          const isLoopback = originHost === '127.0.0.1' || originHost === 'localhost' || originHost === '[::1]' || originHost === '::1'
-          if (!isLoopback) {
-            sendJson(res, 403, { error: 'Forbidden: cross-origin mutation' }, req)
-            return
-          }
         }
 
         const rawUrl = new URL(req.url ?? '/', 'http://x')
@@ -489,7 +457,7 @@ export function apply(ctx) {
               }
 
               await mkdir(dirname(resolved), { recursive: true })
-              await writeFile(resolved, JSON.stringify(mergedContent, null, 2), 'utf-8')
+              await atomicWriteFile(resolved, JSON.stringify(mergedContent, null, 2))
               const st = await stat(resolved)
               sendJson(res, 200, {
                 success: true,
@@ -540,7 +508,17 @@ export function apply(ctx) {
                 viewport: { zoom: 1 },
                 ...(content || {}),
               }
-              await writeFile(targetPath, JSON.stringify(initialContent, null, 2), 'utf-8')
+              // flag 'wx'（O_CREAT|O_EXCL）让文件系统原子地拒绝已存在的文件：上面的 existsSync
+              // 与这里隔着 await，并发同名创建会互相覆盖。不要改成临时文件 + rename，rename 会静默覆盖。
+              try {
+                await writeFile(targetPath, JSON.stringify(initialContent, null, 2), { encoding: 'utf-8', flag: 'wx' })
+              } catch (err) {
+                if (err?.code === 'EEXIST') {
+                  sendJson(res, 409, { error: `目标文件已存在: ${filename}` }, req)
+                  return
+                }
+                throw err
+              }
               const st = await stat(targetPath)
               sendJson(res, 200, {
                 success: true,
@@ -605,14 +583,10 @@ export function apply(ctx) {
                 sendJson(res, 404, { error: '文件不存在或无权访问' }, req)
                 return
               }
-              const resolvedLower = resolved.toLowerCase()
-              if (!resolvedLower.endsWith('.drawnix') && !resolvedLower.endsWith('.drawnix.json')) {
-                sendJson(res, 403, { error: '只能删除 .drawnix 白板文件' }, req)
-                return
-              }
+              // 扩展名已由 resolveFilePath 保证（非 .drawnix 直接返回 null 走上面的 404），
+              // 原先这里重复的检查永远到不了，已删除。file-deleted 广播没有任何消费方，也已删除。
               try {
                 await unlink(resolved)
-                broadcastEvent('file-deleted', { path: resolved, name: basename(resolved) })
                 sendJson(res, 200, {
                   success: true,
                   deletedPath: resolved,
@@ -626,12 +600,10 @@ export function apply(ctx) {
 
             // 8. GET /drawnix/api/events: SSE Stream for real-time board events (auto-reveal)
             if (apiPath === '/events' && req.method === 'GET') {
-              const cors = getCorsHeaders(req)
               res.writeHead(200, {
                 'content-type': 'text/event-stream; charset=utf-8',
                 'cache-control': 'no-cache, no-transform',
                 'connection': 'keep-alive',
-                ...cors,
               })
               res.write(': sse connected\n\n')
               sseClients.add(res)

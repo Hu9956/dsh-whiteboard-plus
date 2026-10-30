@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, createElement } from 'react'
+import { useState, useRef, useEffect, useLayoutEffect, createElement } from 'react'
 
 const DRAWNIX_ID = '@kewen/dsh-whiteboard-plus'
 const LEGACY_DRAWNIX_ID = '@kewen/dsh-drawnix'
@@ -199,6 +199,56 @@ export function toDshResourceAddress(filePath: string): string {
   return `dsh-resource://file/absolute/${unc ? '/' : ''}${encoded}`
 }
 
+/**
+ * DSH 在“新会话”时会复用已存在的空白会话（ui-workspace `createInWorkspace`）。
+ * 如果这个空白会话曾经打开并全屏过一个白板 Tab，`dsh.sidebar-right` 会把整块
+ * 全屏白板从 localStorage 恢复出来，于是用户一新建会话就看到一个全屏白板。
+ *
+ * 这里在 `startSession` 完成后主动关闭当前空白会话里残留的白板 Tab；只处理
+ * `drawnix` 类型且当前主区仍是空白会话（hero）的情况，不会影响真实会话。
+ */
+function closeStaleWhiteboardOnNewSession(ctx: any) {
+  const sidebarRight = ctx?.get ? ctx.get('sidebarRight') : ctx?.sidebarRight
+  if (!sidebarRight) return
+
+  const isBlankConversation = () => {
+    try {
+      return document.querySelector('[data-slot="main"] [data-phase="hero"]') !== null
+    } catch {
+      return false
+    }
+  }
+
+  const attempt = (remaining: number) => {
+    if (remaining <= 0) return
+    try {
+      const mounted = typeof sidebarRight.mounted?.getSnapshot === 'function'
+        ? sidebarRight.mounted.getSnapshot()
+        : undefined
+      if (mounted && isBlankConversation()) {
+        const tabs = typeof sidebarRight.openTabs?.getSnapshot === 'function'
+          ? sidebarRight.openTabs.getSnapshot()
+          : []
+        const stale = (tabs || []).filter(
+          (tab: any) => tab && tab.sessionId === mounted && tab.kind === DRAWNIX_KIND,
+        )
+        if (stale.length > 0) {
+          for (const tab of stale) {
+            try {
+              sidebarRight.close(tab.tabId)
+            } catch {}
+          }
+          return
+        }
+      }
+    } catch {}
+    // 空白会话的侧栏 surface 在 replaceMain 之后才被 adopt，给它几个渲染帧。
+    setTimeout(() => attempt(remaining - 1), 120)
+  }
+
+  setTimeout(() => attempt(12), 0)
+}
+
 const tabPathListeners = new Map<string, Set<() => void>>()
 const tabPathMap = new Map<string, string>()
 
@@ -253,7 +303,7 @@ export function DrawnixTitle(props?: { useTabInfo?: () => any }) {
   const localFallbackPath = typeof window !== 'undefined'
     ? ((tabId ? localStorage.getItem(`dsh_drawnix_tab_${tabId}`) : null) || localStorage.getItem('dsh_drawnix_active_file'))
     : null
-  const targetPath = (tabInfo?.tab?.params?.path as string | undefined) || parsedFile?.path || dynamicPath || localFallbackPath || null
+  const targetPath = (tabInfo?.tab?.navigation?.params?.path as string | undefined) || parsedFile?.path || dynamicPath || localFallbackPath || null
 
   let label: string | null = null
   if (targetPath) {
@@ -329,7 +379,7 @@ export function DrawnixPane(props?: { useTabInfo?: () => any }) {
   const localFallbackPath = typeof window !== 'undefined'
     ? ((tabId ? localStorage.getItem(`dsh_drawnix_tab_${tabId}`) : null) || localStorage.getItem('dsh_drawnix_active_file'))
     : null
-  const targetPath = (tabInfo?.tab?.params?.path as string | undefined) || parsedFile?.path || dynamicPath || localFallbackPath || null
+  const targetPath = (tabInfo?.tab?.navigation?.params?.path as string | undefined) || parsedFile?.path || dynamicPath || localFallbackPath || null
   const targetPathRef = useRef(targetPath)
   targetPathRef.current = targetPath
 
@@ -416,7 +466,10 @@ export function DrawnixPane(props?: { useTabInfo?: () => any }) {
 
   // 卸载时（切回会话、关闭 Tab）iframe 会被立即移除，它里面 600ms 防抖中的自动保存会丢失。
   // iframe 与宿主同源：卸载前同步取出未决保存，由宿主窗口代为写盘。
-  useEffect(() => {
+  // 必须用 useLayoutEffect：React 删除子树时先在 mutation 阶段移除宿主 DOM，之后才跑
+  // useEffect 的 cleanup，那时 iframe.contentWindow 已是 null，抢救永远不会执行；
+  // layout effect 的 destroy 在 removeChild 之前同步执行，contentWindow 仍可用。
+  useLayoutEffect(() => {
     const iframe = iframeRef.current
     return () => {
       try {
@@ -427,6 +480,8 @@ export function DrawnixPane(props?: { useTabInfo?: () => any }) {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify(pending),
+            // 不用 keepalive：这里跑在宿主窗口，宿主文档并未卸载，普通 fetch 能送达；
+            // keepalive 的请求体合计上限 64KiB，大画板会直接 TypeError 导致编辑丢失。
           })
             .then((r) => {
               if (!r.ok) {
@@ -637,11 +692,42 @@ export const inject = [
   'slots',
   'sidebarRightTabs',
   'sidebarRight',
+  'uiWorkspace',
   'theme',
 ]
 
 export function apply(ctx: any): void {
   try {
+    // 修复“新建会话就会出现全屏白板”：DSH 会复用空白会话，空白会话遗留的
+    // 全屏白板 Tab 会被 sidebar-right 从持久化布局恢复。startSession 结束后
+    // 清理当前空白会话中的 drawnix Tab（见 closeStaleWhiteboardOnNewSession）。
+    try {
+      ctx.effect(() => {
+        const uiWorkspace = ctx.get ? ctx.get('uiWorkspace') : ctx.uiWorkspace
+        if (!uiWorkspace) return () => {}
+        const proto = Object.getPrototypeOf(uiWorkspace)
+        const originalStartSession = proto?.startSession
+        if (typeof originalStartSession !== 'function') return () => {}
+        const patchedStartSession = function (this: any, ...args: any[]) {
+          const result = originalStartSession.apply(this, args)
+          closeStaleWhiteboardOnNewSession(ctx)
+          return result
+        }
+        try {
+          proto.startSession = patchedStartSession
+        } catch {
+          return () => {}
+        }
+        return () => {
+          if (proto.startSession === patchedStartSession) {
+            proto.startSession = originalStartSession
+          }
+        }
+      }, 'ui-sidebar-drawnix: drop stale fullscreen whiteboard tab on new session')
+    } catch (e) {
+      console.warn('[dsh-drawnix] failed to patch uiWorkspace.startSession:', e)
+    }
+
     // 监听 DSH 官方主题服务变更广播（0ms 极速响应）
     try {
       const themeService = ctx.get ? ctx.get('theme') : (ctx.theme || null)
@@ -682,7 +768,10 @@ export function apply(ctx: any): void {
         kind: DRAWNIX_KIND,
         multiple: true,
         priority: 'extension',
-        keepMounted: true,
+        // Drawnix 是重量级 iframe。让 sidebar-right 在切走时卸载正文，避免后台会话
+        // 长期累积多个 iframe；卸载时由 DrawnixPane 的 useLayoutEffect cleanup 在 iframe
+        // 移除前调用 __dshTakePendingSave 代为落盘，Drawnix 本地缓存再兜底。
+        keepMounted: false,
         patterns: ['*.drawnix', '*.drawnix.json'],
         canOpen: (address: string) => {
           if (!address || typeof address !== 'string') return false
