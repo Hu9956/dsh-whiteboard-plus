@@ -22,13 +22,17 @@ function computeLayers(nodes, edges) {
   const backEdges = new Set()
   nodes.forEach(n => visited.set(n.id, 0))
 
+  function edgePairKey(u, v) {
+    return JSON.stringify([u, v])
+  }
+
   function dfs(u) {
     visited.set(u, 1)
     for (const v of adj.get(u) || []) {
       const state = visited.get(v)
       if (state === 1) {
         // Encountered an ancestor currently on DFS recursion stack -> cycle back-edge!
-        backEdges.add(`${u}->${v}`)
+        backEdges.add(edgePairKey(u, v))
       } else if (state === 0) {
         dfs(v)
       }
@@ -60,7 +64,7 @@ function computeLayers(nodes, edges) {
 
   edges.forEach(e => {
     if (nodeMap.has(e.from) && nodeMap.has(e.to) && e.from !== e.to) {
-      if (!backEdges.has(`${e.from}->${e.to}`)) {
+      if (!backEdges.has(edgePairKey(e.from, e.to))) {
         dagAdj.get(e.from).push(e.to)
         inDegree.set(e.to, (inDegree.get(e.to) || 0) + 1)
       }
@@ -166,16 +170,19 @@ function computeLayers(nodes, edges) {
 function getVisualWidth(text) {
   let w = 0
   for (const ch of String(text || '')) {
-    const code = ch.charCodeAt(0)
-    // CJK Unified Ideographs, Fullwidth forms, Hiragana, Katakana, Hangul
+    const code = ch.codePointAt(0) || 0
+    // CJK Unified Ideographs (incl. Ext A/B+), Fullwidth forms, Kana, Hangul, and Emoji
     if (
       (code >= 0x4e00 && code <= 0x9fff) ||
       (code >= 0x3400 && code <= 0x4dbf) ||
+      (code >= 0x20000 && code <= 0x3ffff) ||
       (code >= 0x3000 && code <= 0x303f) ||
+      (code >= 0x3040 && code <= 0x30ff) ||
       (code >= 0xff00 && code <= 0xffef) ||
-      (code >= 0xac00 && code <= 0xd7af)
+      (code >= 0xac00 && code <= 0xd7af) ||
+      (code >= 0x1f300 && code <= 0x1faff)
     ) {
-      w += 14 // font-size: 13 bold CJK takes ~13.5-14px
+      w += 14 // font-size: 13 bold CJK / Emoji takes ~13.5-14px
     } else {
       w += 8 // Latin, digits, ASCII symbols take ~8px
     }
@@ -215,11 +222,42 @@ function getNodeDimensions(node, theme) {
  * @param {Array<Object>} options.edges Edges list
  * @returns {Object} Complete .drawnix JSON object
  */
-export function generateFlowchart(options = {}) {
-  const nodes = Array.isArray(options.nodes) ? options.nodes : []
-  const edges = Array.isArray(options.edges) ? options.edges : []
+export function generateFlowchart(rawOptions = {}) {
+  const options = rawOptions && typeof rawOptions === 'object' ? rawOptions : {}
+  const rawNodes = Array.isArray(options.nodes) ? options.nodes : []
+  const rawEdges = Array.isArray(options.edges) ? options.edges : []
+
+  // Filter malformed entries and deduplicate nodes by id so Plait never receives duplicate element ids
+  const seenNodeIds = new Set()
+  const nodes = []
+  for (const item of rawNodes) {
+    if (!item || typeof item !== 'object') continue
+    const id = String(item.id ?? '').trim()
+    if (!id || seenNodeIds.has(id)) continue
+    seenNodeIds.add(id)
+    nodes.push({
+      ...item,
+      id,
+      label: item.label !== undefined && item.label !== null ? String(item.label) : id,
+    })
+  }
+
+  const edges = []
+  for (const item of rawEdges) {
+    if (!item || typeof item !== 'object') continue
+    const from = String(item.from ?? '').trim()
+    const to = String(item.to ?? '').trim()
+    if (!from || !to) continue
+    edges.push({
+      ...item,
+      from,
+      to,
+      label: item.label !== undefined && item.label !== null ? String(item.label) : '',
+    })
+  }
+
   const direction = options.direction === 'LR' ? 'LR' : 'TB'
-  const title = (options.title || '').trim()
+  const title = typeof options.title === 'string' ? options.title.trim() : String(options.title ?? '').trim()
 
   const hGap = 80
   const vGap = 110
@@ -392,6 +430,7 @@ export function generateFlowchart(options = {}) {
   const plannedEdges = []
 
   edges.forEach((edge) => {
+    if (edge.from === edge.to) return
     const src = nodeBounds.get(edge.from)
     const tgt = nodeBounds.get(edge.to)
     if (!src || !tgt) return

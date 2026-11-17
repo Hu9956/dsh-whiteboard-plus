@@ -13,10 +13,20 @@ export async function atomicWriteFile(target, data) {
   let real = target
   try { real = await realpath(target) } catch {}
   let mode
-  try { mode = (await stat(real)).mode & 0o777 } catch {}
-  const tmp = join(dirname(real), `.${basename(real)}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`)
   try {
-    const fh = await open(tmp, 'w', mode ?? 0o644)
+    const st = await stat(real)
+    if (st.isDirectory()) {
+      const dirErr = new Error(`Target is a directory: ${target}`)
+      dirErr.code = 'EISDIR'
+      throw dirErr
+    }
+    mode = st.mode & 0o777
+  } catch (err) {
+    if (err && err.code === 'EISDIR') throw err
+  }
+  const tmp = join(dirname(real), `.${basename(real)}.${process.pid}.${randomBytes(8).toString('hex')}.tmp`)
+  try {
+    const fh = await open(tmp, 'wx', mode ?? 0o644)
     try {
       await fh.writeFile(data, 'utf-8')
       await fh.sync()

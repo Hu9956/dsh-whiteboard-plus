@@ -14,12 +14,12 @@
         height: 100%;
         overflow: hidden;
       }
-      html[data-theme="dark"], html[data-theme="dark"] body {
-        background-color: #151517 !important;
+      html[data-theme="dark"], html[data-theme="dark"] body, body[data-ds-dark-theme] {
+        background-color: var(--dsw-alias-bg-base, #151517) !important;
         color-scheme: dark;
       }
-      html[data-theme="light"], html[data-theme="light"] body {
-        background-color: #ffffff !important;
+      html[data-theme="light"], html[data-theme="light"] body:not([data-ds-dark-theme]) {
+        background-color: var(--dsw-alias-bg-base, #ffffff) !important;
         color-scheme: light;
       }
     </style>
@@ -34,7 +34,7 @@
         var _qTheme = _searchParams.get("theme");
 
         var _tabStored = _qTabId ? localStorage.getItem("dsh_drawnix_tab_" + _qTabId) : null;
-        var _globalStored = localStorage.getItem("dsh_drawnix_active_file");
+        var _globalStored = !_qTabId ? localStorage.getItem("dsh_drawnix_active_file") : null;
         var _initialFile = _qFile || _tabStored || _globalStored;
 
         if (_initialFile) {
@@ -70,19 +70,22 @@
         var _initialTheme = computeEffectiveTheme();
         var _lastAppliedTheme = _initialTheme;
         document.documentElement.setAttribute("data-theme", _initialTheme);
-        document.documentElement.style.backgroundColor = _initialTheme === "dark" ? "#151517" : "#ffffff";
+        document.documentElement.style.backgroundColor = "var(--dsw-alias-bg-base)";
         document.documentElement.style.colorScheme = _initialTheme;
 
+        var syncThemeDepth = 0;
         function syncBoardTheme(effectiveTheme) {
           var targetMode = (effectiveTheme === "dark") ? "dark" : "default";
           var container = document.querySelector(".plait-board-container");
           if (container) {
             container.classList.remove("theme-dark", "theme-default", "theme-colorful", "theme-soft", "theme-retro", "theme-starry");
             container.classList.add("theme-" + targetMode);
-            container.style.backgroundColor = (effectiveTheme === "dark") ? "#151517" : "#ffffff";
+            container.style.backgroundColor = "var(--dsw-alias-bg-base)";
           }
           var board = window.__dshBoard;
           if (board) {
+            syncThemeDepth++;
+            window.__dshIsHostSyncingTheme = true;
             try {
               if (board.theme && board.theme.themeColorMode !== targetMode) {
                 board.apply({
@@ -91,33 +94,44 @@
                   newProperties: { themeColorMode: targetMode }
                 });
               }
-              function traverse(node) {
-                if (node.children) {
-                  node.children.forEach(traverse);
-                }
-                if (typeof board.applyTheme === "function") {
-                  board.applyTheme(node);
-                }
-              }
-              if (board.children) {
-                board.children.forEach(traverse);
-              }
-              if (typeof board.applyTheme === "function") {
-                board.applyTheme(board);
-              }
+              // Do not apply the theme to individual elements here. The mind
+              // plugin rewrites colored nodes, invalidating their layout mapping
+              // before the initial viewport is measured. The set_theme operation
+              // above and the container class are sufficient to select the theme,
+              // and leaving nodes alone also preserves their explicit colors.
             } catch (err) {
               console.warn("[dsh-drawnix] syncBoardTheme error:", err);
+            } finally {
+              // Plait board.apply 在微任务（Promise.resolve().then）中触发 onChange，
+              // 此处在 finally 微任务末尾递减深度（FIFO 严格排在 Plait onChange 之后），杜绝明暗切换误写磁盘。
+              Promise.resolve().then(function() {
+                if (--syncThemeDepth <= 0) {
+                  syncThemeDepth = 0;
+                  window.__dshIsHostSyncingTheme = false;
+                }
+              });
             }
           }
         }
         window.__dshSyncBoardTheme = syncBoardTheme;
         window.__dshComputeEffectiveTheme = computeEffectiveTheme;
 
+        function getPostTargetOrigin() {
+          return (window.location.origin && window.location.origin !== "null") ? window.location.origin : "*";
+        }
+
         function applyTheme() {
           var theme = computeEffectiveTheme();
           document.documentElement.setAttribute("data-theme", theme);
-          document.documentElement.style.backgroundColor = theme === "dark" ? "#151517" : "#ffffff";
+          document.documentElement.style.backgroundColor = "var(--dsw-alias-bg-base)";
           document.documentElement.style.colorScheme = theme;
+          if (document.body) {
+            if (theme === "dark") {
+              document.body.setAttribute("data-ds-dark-theme", "");
+            } else {
+              document.body.removeAttribute("data-ds-dark-theme");
+            }
+          }
           updateSwitcherUI();
           syncBoardTheme(theme);
           window.dispatchEvent(new CustomEvent("dsh-theme-changed", { detail: { mode: currentMode, effective: theme } }));
@@ -125,7 +139,7 @@
             _lastAppliedTheme = theme;
             try {
               if (window.parent && window.parent !== window) {
-                window.parent.postMessage({ type: "DSH_WHITEBOARD_THEME_CHANGED", theme: theme, mode: currentMode }, "*");
+                window.parent.postMessage({ type: "DSH_WHITEBOARD_THEME_CHANGED", theme: theme, mode: currentMode }, getPostTargetOrigin());
               }
             } catch (e) {}
           }
@@ -168,8 +182,9 @@
         // 初始立即生效主题
         applyTheme();
 
-        // 监听来自宿主环境的主题广播
+        // 监听来自宿主环境的主题广播（严格校验父窗口来源）
         window.addEventListener("message", function(event) {
+          if (window.parent !== window && event.source !== window.parent) return;
           if (event.data && event.data.type === "DSH_THEME_CHANGE" && event.data.theme) {
             hostTheme = event.data.theme;
             applyTheme();
@@ -184,35 +199,13 @@
           };
           mql.addEventListener ? mql.addEventListener("change", mqlHandler) : mql.addListener(mqlHandler);
         } catch (e) {}
-
-        // 历史数据修复
-        try {
-          if (window.indexedDB) {
-            var dbReq = indexedDB.open("Drawnix");
-            dbReq.onsuccess = function(e) {
-              var db = e.target.result;
-              if (db.objectStoreNames.contains("drawnix_store")) {
-                var tx = db.transaction("drawnix_store", "readwrite");
-                var store = tx.objectStore("drawnix_store");
-                var getReq = store.get("main_board_content");
-                getReq.onsuccess = function() {
-                  var data = getReq.result;
-                  if (data && data.theme && data.theme.themeColorMode === "dark") {
-                    delete data.theme;
-                    store.put(data, "main_board_content");
-                    console.log("[dsh-drawnix] Auto-healed legacy dark themeColorMode");
-                  }
-                };
-              }
-            };
-          }
-        } catch (err) {}
       })();
     </script>
     <script type="module" crossorigin src="/drawnix/assets/index-BaGinv3h.js?v=2.7.0"></script>
     <link rel="modulepreload" crossorigin href="/drawnix/assets/chunk-aKtaBQYM.js">
     <link rel="stylesheet" crossorigin href="/drawnix/assets/index-D0GvWD4Z.css">
-    <link rel="stylesheet" href="/drawnix/assets/dsh-design-system.css?v=2.7.0">
+    <link rel="stylesheet" href="./assets/dsh-ui.css">
+    <link rel="stylesheet" href="./assets/dsh-design-system.css?v=2.8.0">
   </head>
   <body>
     <div id="root"></div>
@@ -402,14 +395,14 @@
     <!-- 删除确认弹窗 -->
     <div id="dsh-delete-modal-backdrop" class="dsh-modal-backdrop">
       <div class="dsh-modal-card">
-        <h3 class="dsh-modal-title" style="color:#ff6b6b;display:flex;align-items:center;gap:6px;">
+        <h3 class="dsh-modal-title dsh-modal-title--danger">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
             <path d="M3 4.5H13M6 4.5V2.5C6 2.22386 6.22386 2 6.5 2H9.5C9.77614 2 10 2.22386 10 2.5V4.5M4.5 4.5V13C4.5 13.5523 4.94772 14 5.5 14H10.5C11.0523 14 11.5 13.5523 11.5 13V4.5"/>
           </svg>
           删除画板确认
         </h3>
-        <p style="font-size:13px;color:var(--dsw-text-secondary);line-height:1.5;margin:0;">
-          确定要从白板库永久删除画板 <strong id="dsh-delete-target-name" style="color:var(--dsw-text-primary);"></strong> 吗？此操作无法撤销。
+        <p class="dsh-modal-desc">
+          确定要从白板库永久删除画板 <strong id="dsh-delete-target-name" class="dsh-modal-desc-strong"></strong> 吗？此操作无法撤销。
         </p>
         <div class="dsh-modal-footer">
           <button id="dsh-delete-modal-cancel" class="dsh-btn dsh-btn-secondary">取消</button>
@@ -421,14 +414,14 @@
     <!-- 清空画布确认弹窗 -->
     <div id="dsh-clear-modal-backdrop" class="dsh-modal-backdrop">
       <div class="dsh-modal-card">
-        <h3 class="dsh-modal-title" style="color:#fcc419;display:flex;align-items:center;gap:6px;">
+        <h3 class="dsh-modal-title dsh-modal-title--warning">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
             <path d="M8 2.5L1.5 13.5H14.5L8 2.5Z"/>
             <path d="M8 6.5V9.5M8 11.5H8.01"/>
           </svg>
           清空画布确认
         </h3>
-        <p style="font-size:13px;color:var(--dsw-text-secondary);line-height:1.5;margin:0;">
+        <p class="dsh-modal-desc">
           确定要清空当前画板上的所有图形和内容吗？当前画布将被重置为空白状态。
         </p>
         <div class="dsh-modal-footer">
@@ -447,45 +440,250 @@
       (function() {
         var searchParams = new URLSearchParams(window.location.search);
         var queryFile = searchParams.get("file");
+        var queryWorkspace = searchParams.get("workspace") || "";
         var currentTabId = searchParams.get("tabId") || "";
+        var isEmbeddedInHost = false;
+        try {
+          isEmbeddedInHost = !!(window.parent && window.parent !== window);
+        } catch (e) {}
+
         var tabCachedFile = currentTabId ? localStorage.getItem("dsh_drawnix_tab_" + currentTabId) : null;
-        var globalCachedFile = localStorage.getItem("dsh_drawnix_active_file");
+        var globalCachedFile = !currentTabId ? localStorage.getItem("dsh_drawnix_active_file") : null;
         var activeFilePath = queryFile || tabCachedFile || globalCachedFile || null;
+        var activeWorkspaceParam = queryWorkspace || "";
         var currentBoardContent = null;
         var currentWorkspace = null;
-        var allWorkspaces = [];
         var fileList = [];
+        var externalPinnedEntry = null;
+        var isBoardInitialized = false;
+        var isApplyingBoardProgrammatically = false;
         var isFileLoaded = false;
-        var currentFileMtime = null;
-        var lastSavedJson = null;
+        var hasCompletedInitialListLoad = false;
+        var mtimeByPath = Object.create(null);
+        var lastSavedJsonByPath = Object.create(null);
+        var localSaveChains = Object.create(null);
+        var boardInstanceId = "wb_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
+        var fileLoadEpoch = 0;
+        var currentSaveScopeKey = boardInstanceId + "#0";
         var saveTimer = null;
         var pendingSavePath = null;
         var pendingSaveData = null;
+        var pendingSaveWorkspace = "";
+        var pendingSaveScopeKey = "";
         var pendingModalAction = "new";
         var pendingImportData = null;
         var selectFileSeq = 0;
         var loadingFilePath = null;
         var lastHandledOpenSeq = 0;
 
+        function bumpSaveScopeEpoch() {
+          fileLoadEpoch += 1;
+          currentSaveScopeKey = boardInstanceId + "#" + fileLoadEpoch;
+          return currentSaveScopeKey;
+        }
+
+        function getPostTargetOrigin() {
+          return (window.location.origin && window.location.origin !== "null") ? window.location.origin : "*";
+        }
+
+        function postToHost(payload) {
+          try {
+            if (window.parent && window.parent !== window) {
+              window.parent.postMessage(payload, getPostTargetOrigin());
+            }
+          } catch (e) {}
+        }
+
+        function persistActivePathToLocalStorage(filePath) {
+          try {
+            if (currentTabId) {
+              if (filePath) {
+                localStorage.setItem("dsh_drawnix_tab_" + currentTabId, filePath);
+              } else {
+                localStorage.removeItem("dsh_drawnix_tab_" + currentTabId);
+              }
+            } else {
+              if (filePath) {
+                localStorage.setItem("dsh_drawnix_active_file", filePath);
+              } else {
+                localStorage.removeItem("dsh_drawnix_active_file");
+              }
+            }
+          } catch (e) {}
+        }
+
+        function getHostSaveBridge() {
+          try {
+            if (isEmbeddedInHost && window.parent && typeof window.parent.__dshWhiteboardHostSave === "function") {
+              return window.parent.__dshWhiteboardHostSave;
+            }
+          } catch (e) {}
+          return null;
+        }
+
+        function waitForHostSave(filePath) {
+          try {
+            if (filePath && isEmbeddedInHost && window.parent && typeof window.parent.__dshWhiteboardWaitSave === "function") {
+              return Promise.resolve(window.parent.__dshWhiteboardWaitSave(filePath)).catch(function() {});
+            }
+          } catch (e) {}
+          return Promise.resolve();
+        }
+
+        function parseJsonResponse(r) {
+          return r.json().catch(function() { return {}; }).then(function(data) {
+            if (!r.ok) {
+              var err = new Error((data && data.error) ? data.error : ("HTTP " + r.status));
+              err.status = r.status;
+              err.data = data;
+              throw err;
+            }
+            return data;
+          });
+        }
+
+        function normalizeBoardPayload(raw) {
+          if (!raw || typeof raw !== "object") {
+            return { children: [] };
+          }
+          var children = Array.isArray(raw.children)
+            ? raw.children
+            : (Array.isArray(raw.elements) ? raw.elements : []);
+          var clean = { children: children };
+          if (raw.viewport && typeof raw.viewport === "object" && !Array.isArray(raw.viewport)) {
+            clean.viewport = raw.viewport;
+          }
+          if (raw.theme && typeof raw.theme === "object" && !Array.isArray(raw.theme)) {
+            clean.theme = raw.theme;
+          }
+          return clean;
+        }
+
+        function enqueueLocalSave(filePath, cleanData, fallbackMtime, wsParam, scopeKey) {
+          var prev = localSaveChains[filePath] || Promise.resolve();
+          var next = prev.catch(function() {}).then(function() {
+            var knownMtime = (scopeKey === currentSaveScopeKey && typeof mtimeByPath[filePath] === "number")
+              ? mtimeByPath[filePath]
+              : fallbackMtime;
+            var payload = {
+              path: filePath,
+              content: cleanData
+            };
+            if (wsParam) payload.workspace = wsParam;
+            if (typeof knownMtime === "number" && isFinite(knownMtime)) payload.mtime = knownMtime;
+            return fetch("/drawnix/api/save", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify(payload)
+            }).then(parseJsonResponse).then(function(res) {
+              if (res && typeof res.mtime === "number" && scopeKey === currentSaveScopeKey) {
+                mtimeByPath[filePath] = res.mtime;
+                if (res.path) mtimeByPath[res.path] = res.mtime;
+              }
+              return res;
+            });
+          });
+          var cleanupTracked = function() {
+            if (localSaveChains[filePath] === tracked) delete localSaveChains[filePath];
+          };
+          var tracked = next.then(cleanupTracked, cleanupTracked);
+          localSaveChains[filePath] = tracked;
+          return next;
+        }
+
+        function performSave(targetPath, rawData, wsParam, scopeKey) {
+          if (!targetPath || !rawData) return Promise.resolve(null);
+          var effectiveScopeKey = scopeKey || currentSaveScopeKey;
+          var cleanData = normalizeBoardPayload(rawData);
+          var serialized = JSON.stringify(cleanData);
+          if (effectiveScopeKey === currentSaveScopeKey &&
+              lastSavedJsonByPath[targetPath] && serialized === lastSavedJsonByPath[targetPath]) {
+            if (docDot && activeFilePath === targetPath) {
+              docDot.className = "dsh-doc-status-dot";
+              docDot.title = "已同步工作区文件: " + targetPath;
+            }
+            return Promise.resolve({ success: true, skipped: true });
+          }
+
+          var knownMtime = mtimeByPath[targetPath];
+          var hostSave = getHostSaveBridge();
+          var savePromise = hostSave
+            ? hostSave(targetPath, cleanData, knownMtime, wsParam || undefined, effectiveScopeKey)
+            : enqueueLocalSave(targetPath, cleanData, knownMtime, wsParam || "", effectiveScopeKey);
+
+          return savePromise.then(function(res) {
+            if (effectiveScopeKey === currentSaveScopeKey) {
+              if (res && typeof res.mtime === "number") {
+                mtimeByPath[targetPath] = res.mtime;
+                if (res.path) mtimeByPath[res.path] = res.mtime;
+              }
+              lastSavedJsonByPath[targetPath] = serialized;
+              if (res && res.path) lastSavedJsonByPath[res.path] = serialized;
+            }
+            saveToIndexedDB(cleanData, "drawnix_file_" + encodeURIComponent(targetPath));
+            if (docDot && activeFilePath === targetPath && effectiveScopeKey === currentSaveScopeKey && !saveTimer) {
+              docDot.className = "dsh-doc-status-dot";
+              docDot.title = "已同步工作区文件: " + targetPath;
+            }
+            return res;
+          }).catch(function(err) {
+            console.warn("[dsh-drawnix] 自动保存失败:", err);
+            if (docDot && activeFilePath === targetPath && effectiveScopeKey === currentSaveScopeKey) {
+              docDot.className = "dsh-doc-status-dot offline";
+              if (err && err.status === 409) {
+                docDot.title = "【并发冲突】" + err.message;
+                if (!hostSave) {
+                  postToHost({
+                    type: "DSH_WHITEBOARD_SAVE_CONFLICT",
+                    path: targetPath,
+                    content: cleanData,
+                    workspace: wsParam || "",
+                    scopeKey: effectiveScopeKey,
+                    message: err.message
+                  });
+                }
+              } else {
+                docDot.title = "保存失败: " + ((err && err.message) || String(err));
+              }
+            }
+            throw err;
+          });
+        }
+
         // 防御性桥接：拦截并挂载 React 内部暴露的 __dshLoadBoardData
-        // 彻底杜绝冷启动时网络请求快于 React Bundle 解析完成导致的白板内容加载丢失或竞态倒退
+        // 注意：Drawnix 的 sK 组件在 localforage.getItem 完成前就会挂载 __dshLoadBoardData，
+        // 必须等到 __dshOnBoardInit（即 localforage 初次读取已完成、画板真正挂载后）再消费待加载内容，
+        // 彻底杜绝 IndexedDB 旧缓存晚返回覆盖新鲜磁盘文件内容或触发旧内容反向落盘！
         var _rawLoadBoardData = window.__dshLoadBoardData;
         var lastAppliedBoardContent = null;
+        var lastAppliedBoardPath = activeFilePath;
         window.__dshPendingBoardContent = null;
 
-        // 把内容放上画板。画板上已经是这份内容（已应用过，或元素完全相同——例如刚从本地缓存挂载）时什么都不做：
-        // __dshLoadBoardData 会整块重建画板，界面会「显示 → 消失 → 再显示」地闪一下
+        // 把内容放上画板。仅当「同一文件」刚从本地缓存挂载且元素完全相同时跳过重建以防首屏闪烁；
+        // 若已切换到不同文件（例如“创建画板副本”内容相同但路径不同），必须重建以清空旧文件的撤销栈和视口状态！
         function applyBoardContent(content) {
-          if (!content || content === lastAppliedBoardContent) return;
+          if (!content) return;
+          if (content === lastAppliedBoardContent && lastAppliedBoardPath === activeFilePath) return;
           var shown = typeof window.__dshGetBoardData === "function" ? window.__dshGetBoardData() : null;
           try {
-            if (shown && shown.children && shown.children.length > 0 && content.children &&
+            if (lastAppliedBoardPath === activeFilePath &&
+                shown && shown.children && shown.children.length > 0 && content.children &&
                 JSON.stringify(shown.children) === JSON.stringify(content.children)) {
               lastAppliedBoardContent = content;
+              lastAppliedBoardPath = activeFilePath;
               return;
             }
           } catch (e) {}
-          if (typeof _rawLoadBoardData === "function") _rawLoadBoardData(content);
+          if (typeof _rawLoadBoardData === "function") {
+            isApplyingBoardProgrammatically = true;
+            try {
+              _rawLoadBoardData(content);
+            } finally {
+              setTimeout(function() {
+                isApplyingBoardProgrammatically = false;
+              }, 0);
+            }
+          }
         }
 
         try {
@@ -498,20 +696,27 @@
             set: function(fn) {
               _rawLoadBoardData = function(data) {
                 lastAppliedBoardContent = data;
+                lastAppliedBoardPath = activeFilePath;
                 var res = typeof fn === "function" ? fn(data) : undefined;
                 setTimeout(function() {
+                  if (typeof mountDocSwitcherToSlot === "function") {
+                    mountDocSwitcherToSlot();
+                  }
                   if (window.__dshSyncBoardTheme) {
                     window.__dshSyncBoardTheme(window.__dshComputeEffectiveTheme ? window.__dshComputeEffectiveTheme() : "dark");
                   }
                 }, 40);
                 return res;
               };
-              if (typeof fn === "function" && window.__dshPendingBoardContent) {
+              if (isBoardInitialized && typeof fn === "function" && window.__dshPendingBoardContent) {
                 var pending = window.__dshPendingBoardContent;
                 window.__dshPendingBoardContent = null;
                 setTimeout(function() {
                   try {
                     applyBoardContent(pending);
+                    if (activeFilePath && currentBoardContent) {
+                      isFileLoaded = true;
+                    }
                   } catch (err) {
                     console.warn("[dsh-drawnix] 挂载未决画板数据出错:", err);
                   }
@@ -551,263 +756,172 @@
         var modalCancel = document.getElementById("dsh-modal-cancel");
         var modalConfirm = document.getElementById("dsh-modal-confirm");
 
-
-        // 写入本地 IndexedDB 缓存
-        function saveToIndexedDB(content) {
+        // 写入本地 IndexedDB 缓存（严防连接泄漏或误建空库阻塞 localforage v2 升级）
+        function saveToIndexedDB(content, explicitStorageKey) {
           try {
-            if (window.indexedDB) {
-              var req = indexedDB.open("Drawnix");
-              req.onsuccess = function(e) {
-                var db = e.target.result;
-                if (db.objectStoreNames.contains("drawnix_store")) {
-                  var tx = db.transaction("drawnix_store", "readwrite");
-                  var store = tx.objectStore("drawnix_store");
-                  var doc = content || { children: [] };
-                  if (doc.elements && !doc.children) doc.children = doc.elements;
-                  var sKey = window.__dshBoardStorageKey || "main_board_content";
-                  store.put(doc, sKey);
+            if (!window.indexedDB) return;
+            var sKey = explicitStorageKey || window.__dshBoardStorageKey || "main_board_content";
+            var doc = normalizeBoardPayload(content);
+            var req = indexedDB.open("Drawnix");
+            req.onupgradeneeded = function(e) {
+              try {
+                if (e.target && e.target.transaction) {
+                  e.target.transaction.abort();
                 }
+              } catch (err) {}
+            };
+            req.onsuccess = function(e) {
+              var db = e.target.result;
+              if (!db) return;
+              db.onversionchange = function() {
+                try { db.close(); } catch (err) {}
               };
-            }
+              if (!db.objectStoreNames.contains("drawnix_store")) {
+                try { db.close(); } catch (err) {}
+                return;
+              }
+              try {
+                var tx = db.transaction("drawnix_store", "readwrite");
+                var closeDb = function() {
+                  try { db.close(); } catch (err) {}
+                };
+                tx.oncomplete = closeDb;
+                tx.onerror = closeDb;
+                tx.onabort = closeDb;
+                tx.objectStore("drawnix_store").put(doc, sKey);
+              } catch (txErr) {
+                try { db.close(); } catch (err) {}
+              }
+            };
           } catch (e) {}
         }
 
-        // 立即刷新保存未决的变更，避免切换文件时上一文件的修改意外保存到新文件中
+        // 立即刷新保存未决的变更，返回 Promise 以便重命名/切换前有序衔接
         function flushPendingSave() {
-          if (saveTimer) {
-            clearTimeout(saveTimer);
-            saveTimer = null;
-            if (pendingSavePath && pendingSaveData && isFileLoaded) {
-              var sPath = pendingSavePath;
-              var sData = pendingSaveData;
-              pendingSavePath = null;
-              pendingSaveData = null;
-              var sJson = JSON.stringify(sData);
-              if (lastSavedJson && sJson === lastSavedJson) return;
-              lastSavedJson = sJson;
-              fetch("/drawnix/api/save", {
-                method: "POST",
-                headers: { "content-type": "application/json" },
-                body: JSON.stringify({ path: sPath, content: sData, mtime: currentFileMtime })
-              })
-              .then(function(r) { return r.json(); })
-              .then(function(res) {
-                if (res && res.mtime) currentFileMtime = res.mtime;
-              })
-              .catch(function(err) {
-                console.warn("[dsh-drawnix] 切换文件前保存旧文件失败:", err);
-              });
-            }
+          if (!saveTimer) return Promise.resolve(null);
+          clearTimeout(saveTimer);
+          saveTimer = null;
+          if (!pendingSavePath || !pendingSaveData || !isFileLoaded) {
+            pendingSavePath = null;
+            pendingSaveData = null;
+            pendingSaveWorkspace = "";
+            pendingSaveScopeKey = "";
+            return Promise.resolve(null);
           }
-        }
-
-        // 渲染下拉菜单中的文件清单
-        function renderFileList() {
-          if (!docListEl) return;
-          if (fileList.length === 0) {
-            docListEl.innerHTML = '<div class="dsh-doc-list-empty">白板库暂无画板，点击下方新建</div>';
-            return;
-          }
-
-          var html = "";
-          for (var i = 0; i < fileList.length; i++) {
-            var file = fileList[i];
-            var isActive = activeFilePath === file.path;
-            html += '<div class="dsh-doc-item ' + (isActive ? "active" : "") + '" data-path="' + file.path + '">';
-            html += '  <div class="dsh-doc-item-main">';
-            html += '    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" style="flex-shrink:0">';
-            html += '      <path d="M3 2.5C3 1.94772 3.44772 1.5 4 1.5H9.5L13 5V13.5C13 14.0523 12.5523 14.5 12 14.5H4C3.44772 14.5 3 14.0523 3 13.5V2.5Z"/>';
-            html += '      <path d="M9 1.5V5.5H13"/>';
-            html += '    </svg>';
-            html += '    <span class="dsh-doc-item-title" title="' + (file.path || file.relativePath) + '">' + file.name + '</span>';
-            html += '  </div>';
-            html += '  <div class="dsh-doc-item-right">';
-            if (isActive) {
-              html += '    <span class="dsh-doc-item-check">✓</span>';
-            }
-            html += '  </div>';
-            html += '</div>';
-          }
-          docListEl.innerHTML = html;
-
-          var items = docListEl.querySelectorAll(".dsh-doc-item");
-          items.forEach(function(item) {
-            item.addEventListener("click", function(e) {
-              e.stopPropagation();
-              var path = item.getAttribute("data-path");
-              if (path === activeFilePath && isFileLoaded) {
-                docDropdown.classList.remove("open");
-                return;
-              }
-              selectFile(path, true, true);
-              docDropdown.classList.remove("open");
-            });
+          var sPath = pendingSavePath;
+          var sData = pendingSaveData;
+          var sWs = pendingSaveWorkspace;
+          var sScope = pendingSaveScopeKey || currentSaveScopeKey;
+          pendingSavePath = null;
+          pendingSaveData = null;
+          pendingSaveWorkspace = "";
+          pendingSaveScopeKey = "";
+          return performSave(sPath, sData, sWs, sScope).catch(function(err) {
+            console.warn("[dsh-drawnix] 刷新未决保存失败:", err);
+            return null;
           });
         }
 
-        // 查找文件列表中匹配项（支持相对路径、绝对路径、文件名匹配）
+        var FILE_ITEM_ICON_SVG =
+          '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" style="flex-shrink:0">' +
+          '<path d="M3 2.5C3 1.94772 3.44772 1.5 4 1.5H9.5L13 5V13.5C13 14.0523 12.5523 14.5 12 14.5H4C3.44772 14.5 3 14.0523 3 13.5V2.5Z"/>' +
+          '<path d="M9 1.5V5.5H13"/>' +
+          '</svg>';
+        var FILE_CHECK_ICON_SVG =
+          '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<path d="M3.5 8.5L6.5 11.5L12.5 4.5"/>' +
+          '</svg>';
+
+        // 渲染下拉菜单中的文件清单（纯 DOM 节点构建，彻底杜绝文件名/路径引起的 DOM XSS 与引号截断）
+        function renderFileList() {
+          if (!docListEl) return;
+          docListEl.textContent = "";
+          if (fileList.length === 0) {
+            var emptyEl = document.createElement("div");
+            emptyEl.className = "dsh-doc-list-empty";
+            emptyEl.textContent = "白板库暂无画板，点击下方新建";
+            docListEl.appendChild(emptyEl);
+            return;
+          }
+
+          var frag = document.createDocumentFragment();
+          for (var i = 0; i < fileList.length; i++) {
+            (function(file) {
+              if (!file) return;
+              var isActive = activeFilePath === file.path;
+              var item = document.createElement("div");
+              item.className = "dsh-doc-item" + (isActive ? " active" : "");
+              item.dataset.path = file.path || "";
+
+              var main = document.createElement("div");
+              main.className = "dsh-doc-item-main";
+              main.innerHTML = FILE_ITEM_ICON_SVG;
+
+              var titleSpan = document.createElement("span");
+              titleSpan.className = "dsh-doc-item-title";
+              titleSpan.title = file.path || file.relativePath || "";
+              titleSpan.textContent = file.name || "";
+              main.appendChild(titleSpan);
+
+              var right = document.createElement("div");
+              right.className = "dsh-doc-item-right";
+              if (isActive) {
+                var check = document.createElement("span");
+                check.className = "dsh-doc-item-check";
+                check.innerHTML = FILE_CHECK_ICON_SVG;
+                right.appendChild(check);
+              }
+
+              item.appendChild(main);
+              item.appendChild(right);
+              item.addEventListener("click", function(e) {
+                e.stopPropagation();
+                var path = item.dataset.path;
+                if (path === activeFilePath && isFileLoaded) {
+                  docDropdown.classList.remove("open");
+                  return;
+                }
+                selectFile(path, true, true);
+                docDropdown.classList.remove("open");
+              });
+              frag.appendChild(item);
+            })(fileList[i]);
+          }
+          docListEl.appendChild(frag);
+        }
+
+        // 查找文件列表中匹配项（严格区分含目录分隔符的路径与纯文件名，且不对原始路径二次 decodeURIComponent）
         function findInFileList(p) {
-          if (!p) return null;
-          var target = decodeURIComponent(p).replace(/\\/g, "/");
-          var base = target.split("/").pop();
+          if (!p || typeof p !== "string") return null;
+          var target = p.replace(/\\/g, "/");
           for (var i = 0; i < fileList.length; i++) {
             var f = fileList[i];
-            if (f.path === target || f.relativePath === target || f.name === target || f.name === base) {
+            if (f && typeof f.path === "string" && f.path.replace(/\\/g, "/") === target) {
               return f;
             }
-            if (f.path && f.path.endsWith("/" + base)) {
-              return f;
+          }
+          for (var j = 0; j < fileList.length; j++) {
+            var f2 = fileList[j];
+            if (f2 && typeof f2.relativePath === "string" && f2.relativePath.replace(/\\/g, "/") === target) {
+              return f2;
+            }
+          }
+          if (target.indexOf("/") === -1) {
+            for (var k = 0; k < fileList.length; k++) {
+              var f3 = fileList[k];
+              if (f3 && f3.name === target) {
+                return f3;
+              }
             }
           }
           return null;
         }
 
-        // 选中并加载文件
-        function selectFile(filePath, loadImmediately, force) {
-          if (!filePath) return;
-          if (loadImmediately === undefined) loadImmediately = true;
-          if (activeFilePath === filePath && isFileLoaded && !force) return;
-
-          // 关键防护：在切换新文件前，优先将上一画板文件的未决自动保存提交磁盘
-          flushPendingSave();
-
-          activeFilePath = filePath;
-          window.__dshBoardStorageKey = "drawnix_file_" + encodeURIComponent(filePath);
-          isFileLoaded = false;
-          localStorage.setItem("dsh_drawnix_active_file", filePath);
-          if (currentTabId) {
-            localStorage.setItem("dsh_drawnix_tab_" + currentTabId, filePath);
-          }
-          var file = findInFileList(filePath);
-          var fileName = file ? file.name : (filePath ? filePath.replace(/\\/g, "/").split("/").pop() : "白板");
-
-          if (docTitle) docTitle.textContent = fileName;
-          if (docDot) {
-            docDot.className = "dsh-doc-status-dot";
-            docDot.title = "已同步工作区文件: " + filePath;
-          }
-          renderFileList();
-          if (typeof mountDocSwitcherToSlot === "function") {
-            mountDocSwitcherToSlot();
-          }
-
-          // 向宿主窗口发送广播，实时同步宿主侧栏 Tab 标签标题（携带专属 tabId 严格隔离）
-          try {
-            if (window.parent && window.parent !== window) {
-              window.parent.postMessage({
-                type: "DSH_WHITEBOARD_ACTIVE_FILE_CHANGED",
-                path: filePath,
-                name: fileName,
-                tabId: currentTabId
-              }, "*");
-            }
-          } catch (e) {}
-
-          // 快速连续切换时，只认最后一次请求的结果，避免旧文件晚返回覆盖新文件
-          var loadSeq = ++selectFileSeq;
-          loadingFilePath = filePath;
-          fetch("/drawnix/api/file?path=" + encodeURIComponent(filePath))
-            .then(function(r) {
-              if (loadSeq !== selectFileSeq) return null;
-              if (!r.ok) {
-                return r.json().then(function(errData) {
-                  var error = new Error(errData.error || ("HTTP " + r.status));
-                  error.status = r.status;
-                  error.data = errData;
-                  throw error;
-                });
-              }
-              return r.json();
-            })
-            .then(function(res) {
-              if (loadSeq !== selectFileSeq) return;
-              loadingFilePath = null;
-              if (res && res.content) {
-                if (res.path) {
-                  activeFilePath = res.path;
-                  window.__dshBoardStorageKey = "drawnix_file_" + encodeURIComponent(res.path);
-                  localStorage.setItem("dsh_drawnix_active_file", res.path);
-                  if (currentTabId) {
-                    localStorage.setItem("dsh_drawnix_tab_" + currentTabId, res.path);
-                  }
-                }
-                if (res.name && docTitle) {
-                  docTitle.textContent = res.name;
-                }
-                var content = res.content;
-                // 关键点：根据当前有效主题同步校准文档的 themeColorMode，避免载入带旧深色标记的文档时画布在浅色模式下闪现深色
-                // computeEffectiveTheme 定义在上方另一个 <script> 的闭包里，这里只能通过 window 暴露的版本访问
-                var effTheme = typeof window.__dshComputeEffectiveTheme === "function"
-                  ? window.__dshComputeEffectiveTheme()
-                  : (document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
-                var targetThemeColorMode = (effTheme === "dark") ? "dark" : "default";
-                if (content) {
-                  if (!content.theme) {
-                    content.theme = { themeColorMode: targetThemeColorMode };
-                  } else {
-                    content.theme.themeColorMode = targetThemeColorMode;
-                  }
-                }
-                currentBoardContent = content;
-                currentFileMtime = res.mtime || null;
-                lastSavedJson = JSON.stringify(content);
-                isFileLoaded = true;
-                saveToIndexedDB(content);
-                if (loadImmediately) {
-                  if (typeof window.__dshLoadBoardData === "function") {
-                    window.__dshPendingBoardContent = null;
-                    applyBoardContent(content);
-                  } else {
-                    window.__dshPendingBoardContent = content;
-                  }
-                }
-                setTimeout(function() {
-                  if (typeof mountDocSwitcherToSlot === "function") {
-                    mountDocSwitcherToSlot();
-                  }
-                }, 60);
-
-                // 若外部打开的文件尚未收录在下拉列表中，立即加入列表并异步刷新工作区文件
-                if (!file) {
-                  fileList.unshift({
-                    name: res.name || (res.path ? res.path.split("/").pop() : "白板"),
-                    path: res.path,
-                    relativePath: res.name || (res.path ? res.path.split("/").pop() : "白板"),
-                    size: 0,
-                    mtime: res.mtime || Date.now(),
-                  });
-                  renderFileList();
-                  loadWorkspaceAndFiles();
-                }
-              }
-            })
-            .catch(function(err) {
-              if (loadSeq !== selectFileSeq) return;
-              loadingFilePath = null;
-              console.error("[dsh-drawnix] 读取画板文件失败:", err);
-              isFileLoaded = false;
-              pendingSavePath = null;
-              pendingSaveData = null;
-              if (docDot) {
-                docDot.className = "dsh-doc-status-dot offline";
-                docDot.title = (err.data && err.data.corrupted ? "【文件损坏拦截】" : "【加载失败】") + err.message + "，已自动阻止保存原文件以防覆盖！";
-              }
-              if (docTitle) {
-                docTitle.textContent = (fileName || "白板") + " (加载失败)";
-              }
-            });
-        }
-
-        // 若启动时已有目标画板路径（URL 参数、Tab 缓存或活跃记录），立即发起加载
-        if (activeFilePath) {
-          selectFile(activeFilePath, true);
-        }
-
-        // 加载统一白板库与画板文件列表
-        function loadWorkspaceAndFiles(callback) {
+        // 仅刷新工作区元信息与下拉菜单文件清单（绝不在列表刷新内隐式触发 selectFile，防止并发重复加载与外部条目丢失）
+        function refreshFileListOnly(callback) {
           Promise.all([
-            fetch("/drawnix/api/workspace").then(function(r) { return r.json(); }).catch(function() { return null; }),
-            fetch("/drawnix/api/files").then(function(r) { return r.json(); }).catch(function() { return null; })
+            fetch("/drawnix/api/workspace").then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; }),
+            fetch("/drawnix/api/files").then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; })
           ]).then(function(results) {
             var wsData = results[0];
             var filesData = results[1];
@@ -823,32 +937,217 @@
               }
             }
 
-            if (filesData && filesData.files) {
-              fileList = filesData.files;
-            }
-
-            // 如果当前文件尚未加载完毕，自动载入指定画板或白板库中的第一个画板
-            if (!isFileLoaded) {
-              var targetToLoad = activeFilePath || (fileList.length > 0 ? fileList[0].path : null);
-              if (targetToLoad) {
-                selectFile(targetToLoad, true, true);
+            var nextFiles = (filesData && Array.isArray(filesData.files)) ? filesData.files.slice() : [];
+            if (externalPinnedEntry && externalPinnedEntry.path) {
+              var existsInServer = false;
+              var pinnedNorm = externalPinnedEntry.path.replace(/\\/g, "/");
+              for (var i = 0; i < nextFiles.length; i++) {
+                if (nextFiles[i] && typeof nextFiles[i].path === "string" && nextFiles[i].path.replace(/\\/g, "/") === pinnedNorm) {
+                  existsInServer = true;
+                  break;
+                }
+              }
+              if (!existsInServer) {
+                nextFiles.unshift(externalPinnedEntry);
               }
             }
+            fileList = nextFiles;
             renderFileList();
 
             if (callback) callback();
           });
         }
 
+        // 选中并加载文件
+        function selectFile(filePath, loadImmediately, force, wsOverride) {
+          if (!filePath) return;
+          if (loadImmediately === undefined) loadImmediately = true;
+          if (activeFilePath === filePath && (isFileLoaded || loadingFilePath === filePath) && !force) return;
+
+          // 关键防护：在切换或重载前，先冲刷未决保存并递增当前视图 epoch，且在发起读取前等待同文件在途写盘完成
+          var flushPromise = flushPendingSave();
+          bumpSaveScopeEpoch();
+
+          if (typeof wsOverride === "string" && wsOverride) {
+            activeWorkspaceParam = wsOverride;
+          }
+
+          activeFilePath = filePath;
+          window.__dshBoardStorageKey = "drawnix_file_" + encodeURIComponent(filePath);
+          isFileLoaded = false;
+          persistActivePathToLocalStorage(filePath);
+
+          var file = findInFileList(filePath);
+          var fileName = file ? file.name : (filePath ? filePath.replace(/\\/g, "/").split("/").pop() : "白板");
+
+          if (docTitle) docTitle.textContent = fileName;
+          if (docDot) {
+            docDot.className = "dsh-doc-status-dot";
+            docDot.title = "正在同步工作区文件: " + filePath;
+          }
+          renderFileList();
+          if (typeof mountDocSwitcherToSlot === "function") {
+            mountDocSwitcherToSlot();
+          }
+
+          // 向宿主窗口发送广播，实时同步宿主侧栏 Tab 标签标题（携带专属 tabId 严格隔离）
+          postToHost({
+            type: "DSH_WHITEBOARD_ACTIVE_FILE_CHANGED",
+            path: filePath,
+            name: fileName,
+            tabId: currentTabId
+          });
+
+          // 快速连续切换时，只认最后一次请求的结果；等待宿主与本地针对该文件的在途保存落盘后再读取
+          var loadSeq = ++selectFileSeq;
+          loadingFilePath = filePath;
+          var fileApiUrl = "/drawnix/api/file?path=" + encodeURIComponent(filePath)
+            + (activeWorkspaceParam ? ("&workspace=" + encodeURIComponent(activeWorkspaceParam)) : "");
+          var localInFlight = localSaveChains[filePath]
+            ? localSaveChains[filePath].catch(function() {})
+            : Promise.resolve();
+
+          Promise.all([flushPromise, waitForHostSave(filePath), localInFlight])
+            .then(function() {
+              if (loadSeq !== selectFileSeq) return null;
+              return fetch(fileApiUrl).then(function(r) {
+                if (loadSeq !== selectFileSeq) return null;
+                return parseJsonResponse(r);
+              });
+            })
+            .then(function(res) {
+              if (loadSeq !== selectFileSeq || !res) return;
+              loadingFilePath = null;
+              if (res && res.content) {
+                var resolvedPath = res.path || filePath;
+                activeFilePath = resolvedPath;
+                window.__dshBoardStorageKey = "drawnix_file_" + encodeURIComponent(resolvedPath);
+                persistActivePathToLocalStorage(resolvedPath);
+                if (resolvedPath !== filePath) {
+                  postToHost({
+                    type: "DSH_WHITEBOARD_ACTIVE_FILE_CHANGED",
+                    path: resolvedPath,
+                    name: res.name || fileName,
+                    tabId: currentTabId
+                  });
+                }
+                if (res.name && docTitle) {
+                  docTitle.textContent = res.name;
+                }
+                if (docDot) {
+                  docDot.className = "dsh-doc-status-dot";
+                  docDot.title = "已同步工作区文件: " + resolvedPath;
+                }
+
+                var content = normalizeBoardPayload(res.content);
+                // 根据当前有效主题同步校准文档的 themeColorMode，避免载入带旧深色标记的文档时画布在浅色模式下闪现深色
+                var effTheme = typeof window.__dshComputeEffectiveTheme === "function"
+                  ? window.__dshComputeEffectiveTheme()
+                  : (document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
+                var targetThemeColorMode = (effTheme === "dark") ? "dark" : "default";
+                if (!content.theme) {
+                  content.theme = { themeColorMode: targetThemeColorMode };
+                } else {
+                  content.theme = Object.assign({}, content.theme, { themeColorMode: targetThemeColorMode });
+                }
+
+                currentBoardContent = content;
+                if (typeof res.mtime === "number" && isFinite(res.mtime)) {
+                  mtimeByPath[resolvedPath] = res.mtime;
+                }
+                lastSavedJsonByPath[resolvedPath] = JSON.stringify(normalizeBoardPayload(content));
+                saveToIndexedDB(content, window.__dshBoardStorageKey);
+
+                if (!loadImmediately) {
+                  window.__dshPendingBoardContent = null;
+                  lastAppliedBoardContent = content;
+                  lastAppliedBoardPath = resolvedPath;
+                  isFileLoaded = isBoardInitialized;
+                } else if (isBoardInitialized && typeof window.__dshLoadBoardData === "function") {
+                  window.__dshPendingBoardContent = null;
+                  applyBoardContent(content);
+                  isFileLoaded = true;
+                } else {
+                  // 画板尚未完成首次挂载与 localforage 初次读取：暂存并在 __dshOnBoardInit 后统一应用，期间禁止自动保存！
+                  window.__dshPendingBoardContent = content;
+                  isFileLoaded = false;
+                }
+
+                setTimeout(function() {
+                  if (typeof mountDocSwitcherToSlot === "function") {
+                    mountDocSwitcherToSlot();
+                  }
+                }, 60);
+
+                // 若外部打开的文件（例如会话工作区文件）不在默认白板库清单内，将其固定到下拉列表顶部且不被刷新抹除
+                if (!findInFileList(resolvedPath)) {
+                  var fallbackBase = resolvedPath.replace(/\\/g, "/").split("/").pop() || "白板";
+                  externalPinnedEntry = {
+                    name: res.name || fallbackBase,
+                    path: resolvedPath,
+                    relativePath: res.name || fallbackBase,
+                    size: 0,
+                    mtime: res.mtime || Date.now()
+                  };
+                  fileList.unshift(externalPinnedEntry);
+                  renderFileList();
+                }
+              }
+            })
+            .catch(function(err) {
+              if (loadSeq !== selectFileSeq) return;
+              loadingFilePath = null;
+              console.error("[dsh-drawnix] 读取画板文件失败:", err);
+              isFileLoaded = false;
+              window.__dshPendingBoardContent = null;
+              pendingSavePath = null;
+              pendingSaveData = null;
+              pendingSaveWorkspace = "";
+              if (docDot) {
+                docDot.className = "dsh-doc-status-dot offline";
+                docDot.title = (err && err.data && err.data.corrupted ? "【文件损坏拦截】" : "【加载失败】") + ((err && err.message) || String(err)) + "，已自动阻止保存原文件以防覆盖！";
+              }
+              if (docTitle) {
+                docTitle.textContent = (fileName || "白板") + " (加载失败)";
+              }
+            });
+        }
+
         // 挂载核心画布变动拦截钩子（由 Drawnix onChange 调用）
         window.__dshOnCanvasChange = function(newData) {
-          if (!isFileLoaded) {
-            // 画布初始化初次挂载时可能触发内部 onChange，此时文件尚未完成首次载入，绝对禁止写入磁盘！
+          if (!isFileLoaded || isApplyingBoardProgrammatically || window.__dshIsHostSyncingTheme) {
+            // 画布初始化、程序化加载或宿主同步明暗主题时，绝对禁止误触发磁盘自动保存
             return;
           }
-          var newJson = JSON.stringify(newData);
-          if (lastSavedJson && newJson === lastSavedJson) {
-            // 内容与磁盘中读取的数据完全一致（无用户实质改动），跳过自动保存
+
+          if (newData && Array.isArray(newData.operations) && newData.operations.length > 0) {
+            var onlyTransientOps = true;
+            for (var i = 0; i < newData.operations.length; i++) {
+              var op = newData.operations[i];
+              if (!op || (op.type !== "set_selection" && op.type !== "set_viewport")) {
+                onlyTransientOps = false;
+                break;
+              }
+            }
+            if (onlyTransientOps) {
+              return;
+            }
+          }
+
+          var cleanData = normalizeBoardPayload(newData);
+          currentBoardContent = cleanData;
+
+          if (!activeFilePath) {
+            saveToIndexedDB(cleanData, window.__dshBoardStorageKey);
+            if (docDot) {
+              docDot.className = "dsh-doc-status-dot offline";
+              docDot.title = "未绑定文件，已存入本地缓存";
+            }
+            return;
+          }
+
+          var newJson = JSON.stringify(cleanData);
+          if (lastSavedJsonByPath[activeFilePath] && newJson === lastSavedJsonByPath[activeFilePath]) {
             return;
           }
 
@@ -857,75 +1156,46 @@
             docDot.title = "正在自动保存变更...";
           }
 
-          // 记录变动发生时的文件路径与内容快照，防止异步防抖期间切换文件导致文件串色写入
+          // 记录变动发生时的文件路径、工作区、归一化快照与 epoch 作用域，防止异步防抖期间切换文件串写或跨 Tab 互串 mtime
           pendingSavePath = activeFilePath;
-          pendingSaveData = newData;
+          pendingSaveData = cleanData;
+          pendingSaveWorkspace = activeWorkspaceParam || "";
+          pendingSaveScopeKey = currentSaveScopeKey;
 
           if (saveTimer) clearTimeout(saveTimer);
           saveTimer = setTimeout(function() {
             saveTimer = null;
             var targetPath = pendingSavePath;
             var targetData = pendingSaveData;
+            var targetWs = pendingSaveWorkspace;
+            var targetScope = pendingSaveScopeKey || currentSaveScopeKey;
             pendingSavePath = null;
             pendingSaveData = null;
-
-            if (targetPath) {
-              fetch("/drawnix/api/save", {
-                method: "POST",
-                headers: { "content-type": "application/json" },
-                body: JSON.stringify({
-                  path: targetPath,
-                  content: targetData,
-                  mtime: currentFileMtime,
-                })
-              })
-              .then(function(r) {
-                if (!r.ok) {
-                  return r.json().then(function(errData) {
-                    var err = new Error(errData.error || ("HTTP " + r.status));
-                    err.status = r.status;
-                    err.data = errData;
-                    throw err;
-                  });
-                }
-                return r.json();
-              })
-              .then(function(res) {
-                if (res.success && docDot && activeFilePath === targetPath) {
-                  if (res.mtime) currentFileMtime = res.mtime;
-                  lastSavedJson = JSON.stringify(targetData);
-                  docDot.className = "dsh-doc-status-dot";
-                  docDot.title = "已同步工作区文件: " + targetPath;
-                }
-              })
-              .catch(function(err) {
-                console.warn("[dsh-drawnix] 自动保存失败:", err);
-                if (docDot && activeFilePath === targetPath) {
-                  docDot.className = "dsh-doc-status-dot offline";
-                  if (err.status === 409) {
-                    docDot.title = "【并发冲突】" + err.message;
-                  } else {
-                    docDot.title = "保存失败: " + err.message;
-                  }
-                }
-              });
-            } else {
-              if (docDot) {
-                docDot.className = "dsh-doc-status-dot offline";
-                docDot.title = "未绑定文件，已存入本地缓存";
-              }
+            pendingSaveWorkspace = "";
+            pendingSaveScopeKey = "";
+            if (targetPath && targetData) {
+              performSave(targetPath, targetData, targetWs, targetScope).catch(function() {});
             }
           }, 600);
         };
 
-        // 供宿主在卸载 iframe 前同步取走未决的自动保存（iframe 被移除后定时器不会再触发），由宿主代为写盘
+        // 供宿主在卸载 iframe 前同步取走未决的自动保存（携带当前视图的 scopeKey 与同 epoch 在途保存安全衔接 mtime）
         window.__dshTakePendingSave = function() {
           if (!saveTimer || !pendingSavePath || !pendingSaveData || !isFileLoaded) return null;
           clearTimeout(saveTimer);
           saveTimer = null;
-          var taken = { path: pendingSavePath, content: pendingSaveData, mtime: currentFileMtime };
+          var targetPath = pendingSavePath;
+          var taken = {
+            path: targetPath,
+            content: normalizeBoardPayload(pendingSaveData),
+            mtime: mtimeByPath[targetPath],
+            workspace: pendingSaveWorkspace || undefined,
+            scopeKey: pendingSaveScopeKey || currentSaveScopeKey
+          };
           pendingSavePath = null;
           pendingSaveData = null;
+          pendingSaveWorkspace = "";
+          pendingSaveScopeKey = "";
           return taken;
         };
 
@@ -939,7 +1209,7 @@
           pendingModalAction = action;
           var curRaw = (docTitle ? docTitle.textContent : "架构设计");
           var cleanName = sanitizeDisplayName(defaultName || curRaw);
-          if (cleanName === "未命名白板" || cleanName.indexOf("未命名") !== -1) {
+          if (cleanName === "未命名白板" || cleanName.indexOf("未命名") !== -1 || cleanName.indexOf("(加载失败)") !== -1) {
             cleanName = "架构设计";
           }
 
@@ -988,95 +1258,122 @@
 
           // 0. 处理导入外部画板流程
           if (pendingModalAction === "import") {
+            var importPayload = pendingImportData ? normalizeBoardPayload(pendingImportData) : { children: [] };
             fetch("/drawnix/api/create", {
               method: "POST",
               headers: { "content-type": "application/json" },
               body: JSON.stringify({
                 workspace: wsDir,
                 filename: fullFileName,
-                content: pendingImportData
+                content: importPayload
               })
             })
-            .then(function(r) {
-              if (!r.ok) {
-                var err = new Error("HTTP " + r.status);
-                err.status = r.status;
-                throw err;
-              }
-              return r.json();
-            })
+            .then(parseJsonResponse)
             .then(function(res) {
               if (res.success) {
                 closeModal();
-                loadWorkspaceAndFiles(function() {
-                  selectFile(res.path, true);
+                refreshFileListOnly(function() {
+                  selectFile(res.path, true, true);
                 });
               } else {
                 alert("导入失败: " + (res.error || "未知原因"));
               }
             })
             .catch(function(err) {
-              if (err.status === 405) {
+              if (err && err.status === 405) {
                 closeModal();
                 if (docTitle) docTitle.textContent = fullFileName;
-                saveToIndexedDB(pendingImportData);
+                saveToIndexedDB(importPayload);
                 alert("【本地已导入画板：" + fullFileName + "】\n\n提示：检测到当前 DeepSeek Harness 后台仍在运行旧进程（405）。\n请完全退出并重启一次 DSH 应用（Command+Q 后重新打开），后台文件落盘服务即可激活！导入内容已安全保存在本地缓存中。");
                 return;
               }
-              alert("导入请求出错: " + err.message);
+              alert("导入失败: " + ((err && err.message) || String(err)));
             });
             return;
           }
 
-          // 1. 处理重命名流程
+          // 1. 处理重命名流程（先冲刷未决保存，再执行原子重命名并同步全部缓存键与宿主标题）
           if (pendingModalAction === "rename") {
             if (!activeFilePath) return;
-            fetch("/drawnix/api/rename", {
-              method: "POST",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({
-                oldPath: activeFilePath,
-                newName: fullFileName
-              })
+            var oldPath = activeFilePath;
+            Promise.resolve(flushPendingSave()).then(function() {
+              return fetch("/drawnix/api/rename", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({
+                  oldPath: oldPath,
+                  newName: fullFileName
+                })
+              });
             })
-            .then(function(r) {
-              if (!r.ok) {
-                var err = new Error("HTTP " + r.status);
-                err.status = r.status;
-                throw err;
-              }
-              return r.json();
-            })
+            .then(parseJsonResponse)
             .then(function(res) {
               if (res.success) {
                 closeModal();
-                activeFilePath = res.newPath;
-                localStorage.setItem("dsh_drawnix_active_file", res.newPath);
-                if (currentTabId) {
-                  localStorage.setItem("dsh_drawnix_tab_" + currentTabId, res.newPath);
+                var nextPath = res.newPath;
+                var nextMtime = (typeof res.mtime === "number") ? res.mtime : mtimeByPath[oldPath];
+                var prevSavedJson = lastSavedJsonByPath[oldPath];
+                bumpSaveScopeEpoch();
+                activeFilePath = nextPath;
+                if (lastAppliedBoardPath === oldPath) {
+                  lastAppliedBoardPath = nextPath;
                 }
+                window.__dshBoardStorageKey = "drawnix_file_" + encodeURIComponent(nextPath);
+                if (oldPath !== nextPath) {
+                  delete mtimeByPath[oldPath];
+                  delete lastSavedJsonByPath[oldPath];
+                }
+                if (typeof nextMtime === "number" && isFinite(nextMtime)) {
+                  mtimeByPath[nextPath] = nextMtime;
+                }
+                if (prevSavedJson) {
+                  lastSavedJsonByPath[nextPath] = prevSavedJson;
+                }
+                if (externalPinnedEntry && externalPinnedEntry.path === oldPath) {
+                  externalPinnedEntry = {
+                    name: res.name || fullFileName,
+                    path: nextPath,
+                    relativePath: res.name || fullFileName,
+                    size: externalPinnedEntry.size || 0,
+                    mtime: nextMtime || Date.now()
+                  };
+                }
+                persistActivePathToLocalStorage(nextPath);
                 if (docTitle) docTitle.textContent = res.name;
-                loadWorkspaceAndFiles();
+                if (docDot) {
+                  docDot.className = "dsh-doc-status-dot";
+                  docDot.title = "已同步工作区文件: " + nextPath;
+                }
+                var curSnapshot = window.__dshGetBoardData ? window.__dshGetBoardData() : currentBoardContent;
+                saveToIndexedDB(curSnapshot, window.__dshBoardStorageKey);
+                postToHost({
+                  type: "DSH_WHITEBOARD_ACTIVE_FILE_CHANGED",
+                  path: nextPath,
+                  name: res.name,
+                  tabId: currentTabId
+                });
+                refreshFileListOnly();
               } else {
                 alert("重命名失败: " + (res.error || "未知原因"));
               }
             })
             .catch(function(err) {
-              if (err.status === 405) {
+              if (err && err.status === 405) {
                 closeModal();
                 if (docTitle) docTitle.textContent = fullFileName;
                 saveToIndexedDB(window.__dshGetBoardData ? window.__dshGetBoardData() : null);
                 alert("【本地已重命名为：" + fullFileName + "】\n\n提示：检测到当前 DeepSeek Harness 后台仍在运行旧进程（405）。\n请完全退出并重启一次 DSH 应用（Command+Q 后重新打开），后台文件同步服务即可激活！当前绘制内容已保存在本地缓存中。");
                 return;
               }
-              alert("请求出错: " + err.message);
+              alert("重命名失败: " + ((err && err.message) || String(err)));
             });
             return;
           }
 
           // 2. 处理草稿初次命名保存流程
           if (pendingModalAction === "save_draft") {
-            var draftContent = window.__dshGetBoardData ? window.__dshGetBoardData() : null;
+            var rawDraft = window.__dshGetBoardData ? window.__dshGetBoardData() : currentBoardContent;
+            var draftContent = rawDraft ? normalizeBoardPayload(rawDraft) : { children: [] };
             fetch("/drawnix/api/create", {
               method: "POST",
               headers: { "content-type": "application/json" },
@@ -1086,40 +1383,32 @@
                 content: draftContent
               })
             })
-            .then(function(r) {
-              if (!r.ok) {
-                var err = new Error("HTTP " + r.status);
-                err.status = r.status;
-                throw err;
-              }
-              return r.json();
-            })
+            .then(parseJsonResponse)
             .then(function(res) {
               if (res.success) {
                 closeModal();
-                loadWorkspaceAndFiles(function() {
-                  selectFile(res.path, false);
+                refreshFileListOnly(function() {
+                  selectFile(res.path, false, true);
                 });
               } else {
                 alert("保存失败: " + (res.error || "未知原因"));
               }
             })
             .catch(function(err) {
-              if (err.status === 405) {
+              if (err && err.status === 405) {
                 closeModal();
                 if (docTitle) docTitle.textContent = fullFileName;
-                saveToIndexedDB(draftContent || (window.__dshGetBoardData ? window.__dshGetBoardData() : null));
+                saveToIndexedDB(draftContent);
                 alert("【本地已命名为：" + fullFileName + "】\n\n提示：检测到当前 DeepSeek Harness 后台仍在运行旧进程（405）。\n请完全退出并重启一次 DSH 应用（Command+Q 后重新打开），后台文件落盘服务即可激活！当前绘制内容已安全保存在本地缓存中。");
                 return;
               }
-              alert("请求出错: " + err.message);
+              alert("保存失败: " + ((err && err.message) || String(err)));
             });
             return;
           }
 
           // 3. 处理新建与另存为流程
           var content = null;
-
           if (pendingModalAction === "new") {
             var radios = document.getElementsByName("dsh-modal-type");
             var isCopy = false;
@@ -1127,12 +1416,10 @@
               if (radios[i].checked && radios[i].value === "copy") isCopy = true;
             }
             if (isCopy && window.__dshGetBoardData) {
-              content = window.__dshGetBoardData();
+              content = normalizeBoardPayload(window.__dshGetBoardData());
             }
-          } else {
-            if (window.__dshGetBoardData) {
-              content = window.__dshGetBoardData();
-            }
+          } else if (window.__dshGetBoardData) {
+            content = normalizeBoardPayload(window.__dshGetBoardData());
           }
 
           fetch("/drawnix/api/create", {
@@ -1144,40 +1431,34 @@
               content: content
             })
           })
-          .then(function(r) {
-            if (!r.ok) {
-              var err = new Error("HTTP " + r.status);
-              err.status = r.status;
-              throw err;
-            }
-            return r.json();
-          })
+          .then(parseJsonResponse)
           .then(function(res) {
             if (res.success) {
               closeModal();
-              loadWorkspaceAndFiles(function() {
-                selectFile(res.path, true);
+              refreshFileListOnly(function() {
+                selectFile(res.path, true, true);
               });
             } else {
               alert("创建失败: " + (res.error || "未知原因"));
             }
           })
           .catch(function(err) {
-            if (err.status === 405) {
+            if (err && err.status === 405) {
               closeModal();
               if (docTitle) docTitle.textContent = fullFileName;
               saveToIndexedDB(content || (window.__dshGetBoardData ? window.__dshGetBoardData() : null));
               alert("【本地已创建画板：" + fullFileName + "】\n\n提示：检测到当前 DeepSeek Harness 后台仍在运行旧进程（405）。\n请完全退出并重启一次 DSH 应用（Command+Q 后重新打开），即可将此画板正式写为本地物理文件！");
               return;
             }
-            alert("请求出错: " + err.message);
+            alert("创建失败: " + ((err && err.message) || String(err)));
           });
         }
 
         // 导出画板
         function exportBoard() {
-          var data = window.__dshGetBoardData ? window.__dshGetBoardData() : null;
-          if (!data) return;
+          var rawData = window.__dshGetBoardData ? window.__dshGetBoardData() : currentBoardContent;
+          if (!rawData) return;
+          var data = normalizeBoardPayload(rawData);
           var jsonStr = JSON.stringify(data, null, 2);
           var blob = new Blob([jsonStr], { type: "application/json" });
           var url = URL.createObjectURL(blob);
@@ -1209,12 +1490,18 @@
           var switcher = window.__dshDocSwitcherEl || document.getElementById("dsh-doc-switcher");
           if (!switcher) return;
 
-          // 保持下拉菜单与二级子菜单挂载在 body 根级（独立于 .island 容器，获得 100% 完整的毛玻璃通透采样）
           var dropdown = document.getElementById("dsh-doc-dropdown");
+          var submenu = document.getElementById("dsh-submenu-more");
+          if (switcher.parentNode && switcher.parentNode.id === "dsh-doc-slot" &&
+              (!dropdown || dropdown.parentNode === document.body) &&
+              (!submenu || submenu.parentNode === document.body)) {
+            return;
+          }
+
+          // 保持下拉菜单与二级子菜单挂载在 body 根级（独立于 .island 容器，获得 100% 完整的毛玻璃通透采样）
           if (dropdown && dropdown.parentNode !== document.body) {
             document.body.appendChild(dropdown);
           }
-          var submenu = document.getElementById("dsh-submenu-more");
           if (submenu && submenu.parentNode !== document.body) {
             document.body.appendChild(submenu);
           }
@@ -1240,14 +1527,13 @@
 
         window.__dshMountDocSwitcher = mountDocSwitcherToSlot;
         window.__dshOnBoardInit = function(board) {
+          isBoardInitialized = true;
           mountDocSwitcherToSlot();
           if (window.__dshSyncBoardTheme) {
             window.__dshSyncBoardTheme(window.__dshComputeEffectiveTheme ? window.__dshComputeEffectiveTheme() : "dark");
           }
-          // 若之前网络请求返回早于 React 白板初始化，在此刻安全消费未决数据并刷新画布
-          // 注意：__dshLoadBoardData 会让画板重挂载并再次触发 afterInit -> 本函数，
-          // 因此已经应用到画板的内容不能再加载，否则会无限循环（React #185）
-          var toLoad = window.__dshPendingBoardContent || currentBoardContent;
+          // 画板已完成 localforage 初次挂载：安全应用待消费的磁盘数据，杜绝旧缓存反写覆盖
+          var toLoad = window.__dshPendingBoardContent || (!lastAppliedBoardContent ? currentBoardContent : null);
           if (toLoad && toLoad !== lastAppliedBoardContent && typeof window.__dshLoadBoardData === "function") {
             window.__dshPendingBoardContent = null;
             try {
@@ -1256,23 +1542,40 @@
               console.warn("[dsh-drawnix] afterInit 挂载未决画板数据出错:", err);
             }
           }
+          if (activeFilePath && currentBoardContent && !loadingFilePath) {
+            isFileLoaded = true;
+          } else if (!activeFilePath && !loadingFilePath && hasCompletedInitialListLoad) {
+            isFileLoaded = true;
+          }
         };
 
         // 初始化交互事件
         function initApp() {
           mountDocSwitcherToSlot();
+          var slotAttempts = 0;
           var slotTimer = setInterval(function() {
+            slotAttempts++;
             var slot = document.getElementById("dsh-doc-slot");
             var switcher = window.__dshDocSwitcherEl || document.getElementById("dsh-doc-switcher");
-            if (slot && switcher && switcher.parentNode !== slot) {
-              mountDocSwitcherToSlot();
+            if (slot && switcher) {
+              if (switcher.parentNode !== slot) {
+                mountDocSwitcherToSlot();
+              }
+              clearInterval(slotTimer);
+              slotTimer = null;
+              return;
+            }
+            if (slotAttempts >= 50) {
+              clearInterval(slotTimer);
+              slotTimer = null;
             }
           }, 200);
 
+          var rootEl = document.getElementById("root") || document.body;
           var slotObserver = new MutationObserver(function() {
             mountDocSwitcherToSlot();
           });
-          slotObserver.observe(document.body, { childList: true, subtree: true });
+          slotObserver.observe(rootEl, { childList: true, subtree: true });
 
           // 初始化文档管理按钮
           if (docBtn && docDropdown) {
@@ -1299,14 +1602,14 @@
           }
 
           // 点击空白区域关闭下拉框
-          document.addEventListener("click", function(e) {
+          document.addEventListener("click", function() {
             closeAllDocDropdowns();
           });
 
           if (refreshBtn) {
             refreshBtn.addEventListener("click", function(e) {
               e.stopPropagation();
-              loadWorkspaceAndFiles();
+              refreshFileListOnly();
             });
           }
 
@@ -1463,7 +1766,7 @@
             });
           }
 
-          // 清空画布确认逻辑
+          // 清空画布确认逻辑（通过 Plait deleteFragment 删除顶层元素，完整保留 Cmd+Z 撤销历史）
           var actClear = document.getElementById("dsh-act-clear");
           var clearModal = document.getElementById("dsh-clear-modal-backdrop");
           var clearCancel = document.getElementById("dsh-clear-modal-cancel");
@@ -1486,8 +1789,13 @@
           if (clearConfirm) {
             clearConfirm.addEventListener("click", function() {
               if (clearModal) clearModal.classList.remove("open");
-              if (typeof window.__dshLoadBoardData === "function") {
-                window.__dshLoadBoardData({ children: [], viewport: { zoom: 1 } });
+              var board = window.__dshBoard;
+              if (board && typeof board.deleteFragment === "function" && Array.isArray(board.children)) {
+                if (board.children.length > 0) {
+                  board.deleteFragment(board.children.slice());
+                }
+              } else if (typeof window.__dshLoadBoardData === "function") {
+                applyBoardContent({ children: [], viewport: { zoom: 1 } });
                 if (window.__dshOnCanvasChange) {
                   window.__dshOnCanvasChange({ children: [], viewport: { zoom: 1 } });
                 }
@@ -1531,6 +1839,14 @@
                 return;
               }
               var deletingPath = activeFilePath;
+              // 先取消该画板的待发防抖保存，防止删除后 600ms 定时器复活已删文件
+              if (saveTimer && pendingSavePath === deletingPath) {
+                clearTimeout(saveTimer);
+                saveTimer = null;
+                pendingSavePath = null;
+                pendingSaveData = null;
+                pendingSaveWorkspace = "";
+              }
               deleteConfirm.disabled = true;
               deleteConfirm.textContent = "正在删除...";
               fetch("/drawnix/api/delete", {
@@ -1538,26 +1854,51 @@
                 headers: { "content-type": "application/json" },
                 body: JSON.stringify({ path: deletingPath })
               })
-              .then(function(r) { return r.json(); })
+              .then(parseJsonResponse)
               .then(function(data) {
                 deleteConfirm.disabled = false;
                 deleteConfirm.textContent = "确认删除";
                 if (deleteModal) deleteModal.classList.remove("open");
                 if (data && data.success) {
+                  bumpSaveScopeEpoch();
+                  delete mtimeByPath[deletingPath];
+                  delete lastSavedJsonByPath[deletingPath];
+                  if (externalPinnedEntry && externalPinnedEntry.path === deletingPath) {
+                    externalPinnedEntry = null;
+                  }
                   activeFilePath = null;
+                  lastAppliedBoardPath = null;
                   isFileLoaded = false;
-                  pendingSavePath = null;
-                  pendingSaveData = null;
-                  loadWorkspaceAndFiles(function() {
-                    if (fileList.length === 0) {
-                      isFileLoaded = true;
+                  currentBoardContent = null;
+                  window.__dshPendingBoardContent = null;
+                  pendingSaveScopeKey = "";
+                  persistActivePathToLocalStorage(null);
+
+                  refreshFileListOnly(function() {
+                    if (fileList.length > 0) {
+                      selectFile(fileList[0].path, true, true);
+                    } else {
+                      window.__dshBoardStorageKey = currentTabId
+                        ? ("drawnix_tab_" + encodeURIComponent(currentTabId))
+                        : "main_board_content";
+                      hasCompletedInitialListLoad = true;
+                      isFileLoaded = isBoardInitialized;
                       if (docTitle) docTitle.textContent = "未命名白板";
                       if (docDot) {
                         docDot.className = "dsh-doc-status-dot offline";
                         docDot.title = "空白白板 (可点击新建或另存为持久化到工作区)";
                       }
+                      postToHost({
+                        type: "DSH_WHITEBOARD_ACTIVE_FILE_CHANGED",
+                        path: null,
+                        name: "未命名白板",
+                        tabId: currentTabId
+                      });
+                      var blankDoc = { children: [], viewport: { zoom: 1 } };
+                      currentBoardContent = blankDoc;
+                      saveToIndexedDB(blankDoc, window.__dshBoardStorageKey);
                       if (typeof window.__dshLoadBoardData === "function") {
-                        window.__dshLoadBoardData({ children: [], viewport: { zoom: 1 } });
+                        applyBoardContent(blankDoc);
                       }
                     }
                   });
@@ -1568,7 +1909,7 @@
               .catch(function(err) {
                 deleteConfirm.disabled = false;
                 deleteConfirm.textContent = "确认删除";
-                alert("请求删除画板接口出错: " + err.message);
+                alert("删除画板失败: " + ((err && err.message) || String(err)));
               });
             });
           }
@@ -1601,7 +1942,7 @@
                 } else if (json && json.elements && !json.children) {
                   json.children = json.elements;
                 }
-                pendingImportData = json;
+                pendingImportData = normalizeBoardPayload(json);
                 openModal("import", file.name);
               } catch (err) {
                 alert("【画板导入解析错误】\n\n无法解析该文件的 JSON 结构：" + err.message + "\n\n请确保选择的是有效的 .drawnix 或 .json 白板导出文件。");
@@ -1648,49 +1989,69 @@
             });
           }
 
-          // 启动时查询工作区及文件
-          loadWorkspaceAndFiles(function() {
-            // 如果已有选定的活动文件，确保文件内容已真正完成加载
-            if (activeFilePath) {
-              var foundCurrent = findInFileList(activeFilePath);
-              var pathToLoad = foundCurrent ? foundCurrent.path : activeFilePath;
-              if (!isFileLoaded) {
-                selectFile(pathToLoad, true, true);
-              } else {
-                renderFileList();
-              }
-              return;
-            }
+          // URL 显式指定了 file（或非嵌入独立浏览器窗口已有缓存路径）时立即发起单次加载
+          if (queryFile || (!isEmbeddedInHost && activeFilePath)) {
+            selectFile(activeFilePath, true, false, activeWorkspaceParam);
+          }
 
-            var tabStored = currentTabId ? localStorage.getItem("dsh_drawnix_tab_" + currentTabId) : null;
-            var globalStored = localStorage.getItem("dsh_drawnix_active_file");
-            var candidate = tabStored || globalStored;
-            var found = findInFileList(candidate);
-            if (found) {
-              selectFile(found.path, true, true);
-            } else if (fileList.length > 0) {
-              selectFile(fileList[0].path, true, true);
-            } else {
-              activeFilePath = null;
-              isFileLoaded = true;
-              lastSavedJson = JSON.stringify({ children: [] });
-              if (docTitle) docTitle.textContent = "未命名白板 (缓存)";
-              if (docDot) {
-                docDot.className = "dsh-doc-status-dot offline";
-                docDot.title = "本地草稿缓存 (可点击新建或另存为持久化到工作区)";
+          // 启动时刷新白板库列表；嵌入宿主时留出极短握手窗口让宿主 DSH_OPEN_WHITEBOARD_FILE 一步到位，绝不触发 3-4 次级联重载
+          refreshFileListOnly(function() {
+            var settleDelay = isEmbeddedInHost ? 40 : 0;
+            setTimeout(function() {
+              hasCompletedInitialListLoad = true;
+              if (loadingFilePath || isFileLoaded || window.__dshPendingBoardContent) {
+                renderFileList();
+                return;
               }
-            }
+              if (activeFilePath) {
+                var foundCurrent = findInFileList(activeFilePath);
+                selectFile(foundCurrent ? foundCurrent.path : activeFilePath, true, false, activeWorkspaceParam);
+                return;
+              }
+              if (fileList.length > 0) {
+                selectFile(fileList[0].path, true, false);
+              } else {
+                activeFilePath = null;
+                isFileLoaded = isBoardInitialized;
+                if (docTitle) docTitle.textContent = "未命名白板 (缓存)";
+                if (docDot) {
+                  docDot.className = "dsh-doc-status-dot offline";
+                  docDot.title = "本地草稿缓存 (可点击新建或另存为持久化到工作区)";
+                }
+              }
+            }, settleDelay);
           });
         }
 
         function announceReady() {
           // 向宿主宣告：消息监听与 selectFile 已就位，可以派发待打开文件
-          try {
-            if (window.parent && window.parent !== window) {
-              window.parent.postMessage({ type: "DSH_WHITEBOARD_READY" }, "*");
-            }
-          } catch (e) {}
+          postToHost({ type: "DSH_WHITEBOARD_READY" });
         }
+
+        // 监听宿主发送的外部打开指定画板命令与文件列表刷新通知（严格校验父窗口来源 + seq 单调防护）
+        window.addEventListener("message", function(event) {
+          if (window.parent !== window && event.source !== window.parent) return;
+          if (!event.data || typeof event.data !== "object") return;
+
+          if (event.data.type === "DSH_REFRESH_WHITEBOARD_FILES") {
+            refreshFileListOnly();
+            return;
+          }
+
+          if (event.data.type === "DSH_OPEN_WHITEBOARD_FILE" && event.data.path) {
+            var msgSeq = typeof event.data.seq === "number" ? event.data.seq : 0;
+            if (msgSeq && msgSeq <= lastHandledOpenSeq) return;
+            if (msgSeq) lastHandledOpenSeq = msgSeq;
+            var nextWs = typeof event.data.workspace === "string" ? event.data.workspace : activeWorkspaceParam;
+            var forceReload = Boolean(event.data.reload);
+            // 同一文件正在加载中或已完成加载且未显式要求 reload 时，跳过重复请求
+            if (!forceReload) {
+              if (event.data.path === loadingFilePath) return;
+              if (event.data.path === activeFilePath && (isFileLoaded || window.__dshPendingBoardContent)) return;
+            }
+            selectFile(event.data.path, true, true, nextWs);
+          }
+        });
 
         if (document.readyState === "loading") {
           document.addEventListener("DOMContentLoaded", function() {
@@ -1702,28 +2063,15 @@
           announceReady();
         }
 
-        // 监听宿主发送的外部打开指定画板命令（seq 令牌丢弃过期消息，修复连发竞态）
-        window.addEventListener("message", function(event) {
-          if (event.data && event.data.type === "DSH_OPEN_WHITEBOARD_FILE" && event.data.path) {
-            var msgSeq = typeof event.data.seq === "number" ? event.data.seq : 0;
-            if (msgSeq && msgSeq <= lastHandledOpenSeq) return;
-            if (msgSeq) lastHandledOpenSeq = msgSeq;
-            // 同一个文件正在加载中时，忽略重复的打开请求
-            if (event.data.path === loadingFilePath) return;
-            selectFile(event.data.path, true, true);
-          }
-        });
-
-        // 监听 SSE 实时画板变更与外部唤起事件
-        if (typeof EventSource !== "undefined") {
+        // 仅在独立浏览器标签页打开时才建立页面级 SSE；嵌入 DSH 宿主时统一复用宿主的单一 SSE 连接，防止多画板耗尽连接池
+        if (!isEmbeddedInHost && typeof EventSource !== "undefined") {
           try {
             var sseSource = new EventSource("/drawnix/api/events");
-            sseSource.addEventListener("OPEN_BOARD", function(e) {
+            sseSource.addEventListener("OPEN_BOARD", function() {
               try {
-                // 仅刷新文件下拉清单，绝不篡改当前画板已打开的活动文档！
-                loadWorkspaceAndFiles();
+                refreshFileListOnly();
               } catch (err) {
-                console.warn("[dsh-drawnix] webview sse error:", err);
+                console.warn("[dsh-drawnix] standalone sse error:", err);
               }
             });
           } catch (err) {}

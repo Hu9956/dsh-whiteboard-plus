@@ -68,27 +68,29 @@ const CYCLE_PALETTES = [
   { fill: '#fdf2f8', stroke: '#db2777', textColor: '#be185d' },
 ]
 
-export function resolveNodeTheme(node, index = 0) {
+export function resolveNodeTheme(rawNode, index = 0) {
+  const node = rawNode && typeof rawNode === 'object' ? rawNode : {}
   // Do NOT fall back to node.type: drawnix element 'type' collides with
   // semantic categories (e.g. type:'geometry' would be treated as a category).
-  const cat = (node.category || '').toLowerCase()
+  const cat = String(node.category ?? '').toLowerCase()
   if (cat && THEMES[cat]) {
     return {
-      fill: node.fill || THEMES[cat].fill,
-      stroke: node.strokeColor || THEMES[cat].stroke,
-      textColor: node.textColor || THEMES[cat].textColor,
-      shape: node.shape || THEMES[cat].shape,
+      fill: (typeof node.fill === 'string' && node.fill) || THEMES[cat].fill,
+      stroke: (typeof node.strokeColor === 'string' && node.strokeColor) || THEMES[cat].stroke,
+      textColor: (typeof node.textColor === 'string' && node.textColor) || THEMES[cat].textColor,
+      shape: (typeof node.shape === 'string' && node.shape) || THEMES[cat].shape,
     }
   }
 
   // Fallback to shape or color cycle
   const cycled = CYCLE_PALETTES[index % CYCLE_PALETTES.length]
-  const isQuestion = node.label && (node.label.endsWith('?') || node.label.endsWith('？'))
+  const labelStr = typeof node.label === 'string' ? node.label : String(node.label ?? '')
+  const isQuestion = labelStr.endsWith('?') || labelStr.endsWith('？')
   return {
-    fill: node.fill || cycled.fill,
-    stroke: node.strokeColor || cycled.stroke,
-    textColor: node.textColor || cycled.textColor,
-    shape: node.shape || (isQuestion ? 'diamond' : 'rectangle'),
+    fill: (typeof node.fill === 'string' && node.fill) || cycled.fill,
+    stroke: (typeof node.strokeColor === 'string' && node.strokeColor) || cycled.stroke,
+    textColor: (typeof node.textColor === 'string' && node.textColor) || cycled.textColor,
+    shape: (typeof node.shape === 'string' && node.shape) || (isQuestion ? 'diamond' : 'rectangle'),
   }
 }
 

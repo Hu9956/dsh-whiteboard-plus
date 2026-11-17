@@ -1,227 +1,277 @@
 /**
- * DeepSeek Workspace (DSW) Official Design System Skin for Drawnix
- * Grounded in DSH official tokens: --dsw-*
- * Dual-Mode: Full Dark & Clean Light auto-adapting themes
- * Zero ghosting, native contrast preservation, robust glassmorphism
+ * DeepSeek Workspace (DSW) & @kewen/dsh-ui v0.2.3 Design System Skin for Drawnix
+ * - Standalone fallback aligned to DSH CDS 2.0 (hostFallbackTokensCss: 4 / 8 / 12 / 16 / 20 / 28px)
+ * - Live host sync compatible (html[style] from syncHostThemeToIframe, html[data-hs-active], body[data-ds-dark-theme], :root[data-theme])
+ * - Shared 待办栏透影 glass (--dsh-menu-surface-fill, blur(8px) saturate(1.3), --dsh-glass-shadow)
+ * - Curvature dual-track (round on 50% / 999px; var(--dsh-corner-shape, var(--dsw-corner-shape, round)) on rounded rects)
+ * - 100% @media (hover: hover) pointer guard on all :hover selectors
  */
 
 /* ================================================================
-   1. DSH Design System Tokens - Light & Dark Dual Modes
+   1. Standalone CDS 2.0 Fallback Tokens & Drawnix Semantic Bridge
+      (Placed on :root without !important so inline html.style from
+       syncHostThemeToIframe always takes precedence when embedded)
    ================================================================ */
 
-/* Light Mode Defaults */
 :root,
 :root[data-theme="light"] {
-  --dsw-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --dsw-radius-sm: 6px;
-  --dsw-radius-md: 10px;
-  --dsw-radius-lg: 14px;
+  --dsw-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --ds-font-family-code: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --dsw-radius-xs: 4px;
+  --dsw-radius-sm: 8px;
+  --dsw-radius-md: 12px;
+  --dsw-radius-lg: 16px;
+  --dsw-radius-xl: 20px;
+  --dsw-radius-panel: 28px;
+  --dsw-focus-ring-width: 2px;
 
-  --dsw-brand-blue: #3b82f6;
-  --dsw-brand-blue-hover: #2563eb;
-  --dsw-brand-blue-dim: rgba(59, 130, 246, 0.12);
-
-  --dsw-bg-base: #ffffff;
-  --dsw-bg-card: #f8fafc;
-  --dsw-bg-overlay: rgba(255, 255, 255, 0.88);
-  --dsw-bg-overlay-hover: rgba(0, 0, 0, 0.05);
-
-  --dsw-text-primary: #1e1e1e;
-  --dsw-text-secondary: #64748b;
-  --dsw-text-dim: #94a3b8;
-
-  --dsw-border-subtle: rgba(0, 0, 0, 0.09);
-  --dsw-border-elevated: rgba(0, 0, 0, 0.12);
-  --dsw-shadow-island: 0 8px 24px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
-  --dsw-shadow-menu: 0 12px 32px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.05);
-
-  /* 白板文本双模态对比度变量 */
-  --dsw-canvas-text: #1e1e1e;
-  --dsw-root-text: #1e1e1e;
-
-  /* Drawnix 内部色板变量适配（浅色标准） */
-  --color-primary: #3b82f6 !important;
-  --color-primary-darker: #2563eb !important;
-  --color-primary-darkest: #1d4ed8 !important;
-  --color-primary-hover: #60a5fa !important;
-  --color-primary-light: rgba(59, 130, 246, 0.12) !important;
-  --color-brand-active: #3b82f6 !important;
-  --color-brand-hover: #3b82f6 !important;
-
-  --color-gray-90: #1e1e1e !important;
-  --color-gray-100: #0f172a !important;
-  --color-gray-80: #334155 !important;
-  --color-gray-70: #475569 !important;
-  --color-gray-60: #64748b !important;
-  --color-gray-50: #94a3b8 !important;
-  --color-gray-40: #cbd5e1 !important;
-  --color-gray-30: rgba(0, 0, 0, 0.14) !important;
-  --color-gray-20: rgba(0, 0, 0, 0.08) !important;
-  --color-gray-10: rgba(0, 0, 0, 0.04) !important;
-  --color-gray-85: #f1f5f9 !important;
-
-  --color-on-surface: #64748b !important;
-  --text-primary-color: #1e1e1e !important;
-  --color-text-primary: #1e1e1e !important;
-  --color-text-secondary: #64748b !important;
-  --icon-fill-color: #64748b !important;
-
-  --island-bg-color: rgba(255, 255, 255, 0.88) !important;
-  --island-border-color: rgba(0, 0, 0, 0.09) !important;
-  --shadow-island: 0 8px 24px rgba(0, 0, 0, 0.08) !important;
-
-  --toast-bg-color: rgba(255, 255, 255, 0.95) !important;
-  --toast-border-color: rgba(0, 0, 0, 0.1) !important;
-  --toast-text-color: #1e1e1e !important;
-  --dialog-border-color: rgba(0, 0, 0, 0.1) !important;
+  --dsw-alias-bg-base: #ffffff; /* dsh-allow-color */
+  --dsw-alias-bg-layer-1: #ffffff; /* dsh-allow-color */
+  --dsw-alias-bg-layer-2: #ffffff; /* dsh-allow-color */
+  --dsw-alias-bg-layer-3: #ffffff; /* dsh-allow-color */
+  --dsw-alias-bg-module-platform: #f5f6f7; /* dsh-allow-color */
+  --dsw-alias-bg-overlay: #e9ecf2; /* dsh-allow-color */
+  --dsw-alias-bg-mask-1: #0000003d; /* dsh-allow-color */
+  --dsw-alias-border-l1: #0000000a; /* dsh-allow-color */
+  --dsw-alias-border-l2: #0000001a; /* dsh-allow-color */
+  --dsw-alias-border-l3: #0000001f; /* dsh-allow-color */
+  --dsw-alias-border-l4: #00000029; /* dsh-allow-color */
+  --dsw-alias-brand-primary: #0f1115; /* dsh-allow-color */
+  --dsw-alias-button-primary-fill: var(--dsw-alias-brand-primary);
+  --dsw-alias-button-primary-hover: #43454a; /* dsh-allow-color */
+  --dsw-alias-button-info-fill: #4176e6; /* dsh-allow-color */
+  --dsw-alias-button-info-hover: #7aaaff; /* dsh-allow-color */
+  --dsw-alias-button-tool-bar-fill: #5455571a; /* dsh-allow-color */
+  --dsw-alias-button-tool-bar-hover: #5455572e; /* dsh-allow-color */
+  --dsw-alias-interactive-bg-hover: #2631480f; /* dsh-allow-color */
+  --dsw-alias-interactive-bg-hover-solid: #f1f3f5; /* dsh-allow-color */
+  --dsw-alias-interactive-bg-active: #2631481a; /* dsh-allow-color */
+  --dsw-alias-interactive-bg-hover-danger: #ec13130d; /* dsh-allow-color */
+  --dsw-alias-label-primary: #0f1115; /* dsh-allow-color */
+  --dsw-alias-label-primary-foreground: #ffffff; /* dsh-allow-color */
+  --dsw-alias-label-secondary: #61666b; /* dsh-allow-color */
+  --dsw-alias-label-tertiary: #81858c; /* dsh-allow-color */
+  --dsw-alias-label-caption: #adb2b8; /* dsh-allow-color */
+  --dsw-alias-label-dimmed: #e1e5ee; /* dsh-allow-color */
+  --dsw-alias-state-business-primary: #4176e6; /* dsh-allow-color */
+  --dsw-alias-state-business-tertiary: #e4edfd; /* dsh-allow-color */
+  --dsw-alias-state-error-primary: #ec1313; /* dsh-allow-color */
+  --dsw-alias-state-success-primary: #22c55e; /* dsh-allow-color */
+  --dsw-alias-state-success-tertiary: #e6faed; /* dsh-allow-color */
+  --dsw-alias-state-warn-primary: #f59e0b; /* dsh-allow-color */
+  --dsw-alias-state-warn-tertiary: #fef5e7; /* dsh-allow-color */
+  --dsw-alias-state-warn-label: #dd8629; /* dsh-allow-color */
+  --dsw-alias-scrollbar-bg-l1: #e5e5e5; /* dsh-allow-color */
+  --dsw-alias-scrollbar-bg-l2: #e5e5e5; /* dsh-allow-color */
+  --dsw-alias-scrollbar-hover-l1: #d4d4d4; /* dsh-allow-color */
+  --dsw-alias-scrollbar-hover-l2: #d4d4d4; /* dsh-allow-color */
+  --dsw-alias-switch-thumb: #ffffff; /* dsh-allow-color */
+  --dsw-alias-tooltip-bg: #2c2c2e; /* dsh-allow-color */
+  --dsw-menu-surface-fill: #f8f9fa94; /* dsh-allow-color */
+  --dsw-menu-backdrop-filter: blur(8px) saturate(1.3);
+  --dsw-elevation-stroke-color: var(--dsw-alias-border-l4);
+  --dsw-elevation-stroke: 0 0 0 .5px var(--dsw-elevation-stroke-color);
+  --dsw-elevation-panel: var(--dsw-elevation-stroke), 0 2px 6px 0 rgb(0 0 0 / .05), 0 8px 20px -4px rgb(0 0 0 / .08); /* dsh-allow-color */
+  --dsw-elevation-prominent: var(--dsw-elevation-stroke), 0 3px 8px 0 rgb(0 0 0 / .06), 0 12px 28px -4px rgb(0 0 0 / .12); /* dsh-allow-color */
 }
 
-/* 系统级深色模式（在未强制指定 light 时生效） */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --dsw-brand-blue: #4176e6;
-    --dsw-brand-blue-hover: #5686fe;
-    --dsw-brand-blue-dim: rgba(65, 118, 230, 0.22);
-
-    --dsw-bg-base: #151517;
-    --dsw-bg-card: #202024;
-    --dsw-bg-overlay: rgba(28, 28, 32, 0.85);
-    --dsw-bg-overlay-hover: rgba(255, 255, 255, 0.09);
-
-    --dsw-text-primary: #f9fafb;
-    --dsw-text-secondary: #979da6;
-    --dsw-text-dim: #6c7078;
-
-    --dsw-border-subtle: rgba(255, 255, 255, 0.12);
-    --dsw-border-elevated: rgba(255, 255, 255, 0.16);
-    --dsw-shadow-island: 0 8px 32px rgba(0, 0, 0, 0.42), 0 1px 3px rgba(0, 0, 0, 0.3);
-    --dsw-shadow-menu: 0 16px 40px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.3);
-
-    /* 白板文本深色模式变量：常规文本亮白，根节点白底黑字 */
-    --dsw-canvas-text: #f9fafb;
-    --dsw-root-text: #1e1e1e;
-
-    --color-primary: #5686fe !important;
-    --color-primary-darker: #4176e6 !important;
-    --color-primary-darkest: #3264cf !important;
-    --color-primary-hover: #6b97fe !important;
-    --color-primary-light: rgba(65, 118, 230, 0.22) !important;
-    --color-brand-active: #5686fe !important;
-    --color-brand-hover: #5686fe !important;
-
-    --color-gray-90: #f9fafb !important;
-    --color-gray-100: #ffffff !important;
-    --color-gray-80: #e6e8eb !important;
-    --color-gray-70: #d0d3d8 !important;
-    --color-gray-60: #979da6 !important;
-    --color-gray-50: #7b8089 !important;
-    --color-gray-40: #555861 !important;
-    --color-gray-30: rgba(255, 255, 255, 0.18) !important;
-    --color-gray-20: rgba(255, 255, 255, 0.1) !important;
-    --color-gray-10: rgba(255, 255, 255, 0.08) !important;
-    --color-gray-85: #1c1c20 !important;
-
-    --color-on-surface: #979da6 !important;
-    --text-primary-color: #f9fafb !important;
-    --color-text-primary: #f9fafb !important;
-    --color-text-secondary: #979da6 !important;
-    --icon-fill-color: #979da6 !important;
-
-    --color-surface-lowest: #18181b !important;
-    --color-surface-low: #222226 !important;
-    --color-surface-mid: #2a2a30 !important;
-    --color-surface-high: rgba(65, 118, 230, 0.2) !important;
-    --color-surface-primary-container: rgba(65, 118, 230, 0.18) !important;
-    --color-on-primary-container: #5686fe !important;
-
-    --island-bg-color: rgba(28, 28, 32, 0.85) !important;
-    --island-border-color: rgba(255, 255, 255, 0.12) !important;
-    --shadow-island: 0 12px 36px rgba(0, 0, 0, 0.5) !important;
-
-    --toast-bg-color: rgba(28, 28, 32, 0.92) !important;
-    --toast-border-color: rgba(255, 255, 255, 0.14) !important;
-    --toast-text-color: #f9fafb !important;
-    --dialog-border-color: rgba(255, 255, 255, 0.14) !important;
+@supports (corner-shape: superellipse(1.5)) {
+  :root {
+    --dsw-corner-shape: superellipse(1.5);
   }
 }
 
-/* 显式 data-theme="dark"（宿主环境派发或用户手动切换，绝对深色优先级） */
-:root[data-theme="dark"] {
-  --dsw-brand-blue: #4176e6;
-  --dsw-brand-blue-hover: #5686fe;
-  --dsw-brand-blue-dim: rgba(65, 118, 230, 0.22);
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --dsw-alias-bg-base: #151517; /* dsh-allow-color */
+    --dsw-alias-bg-layer-1: #232324; /* dsh-allow-color */
+    --dsw-alias-bg-layer-2: #2c2c2e; /* dsh-allow-color */
+    --dsw-alias-bg-layer-3: #353638; /* dsh-allow-color */
+    --dsw-alias-bg-module-platform: #353638; /* dsh-allow-color */
+    --dsw-alias-bg-overlay: #61666b; /* dsh-allow-color */
+    --dsw-alias-bg-mask-1: #00000080; /* dsh-allow-color */
+    --dsw-alias-border-l1: #ffffff0f; /* dsh-allow-color */
+    --dsw-alias-border-l2: #ffffff1f; /* dsh-allow-color */
+    --dsw-alias-border-l3: #ffffff29; /* dsh-allow-color */
+    --dsw-alias-border-l4: #ffffff33; /* dsh-allow-color */
+    --dsw-alias-brand-primary: #f9fafb; /* dsh-allow-color */
+    --dsw-alias-button-primary-fill: var(--dsw-alias-brand-primary);
+    --dsw-alias-button-primary-hover: #ebeef2; /* dsh-allow-color */
+    --dsw-alias-button-info-fill: #7aaaff; /* dsh-allow-color */
+    --dsw-alias-button-info-hover: #4176e6; /* dsh-allow-color */
+    --dsw-alias-button-tool-bar-fill: #ffffff1a; /* dsh-allow-color */
+    --dsw-alias-button-tool-bar-hover: #ffffff2b; /* dsh-allow-color */
+    --dsw-alias-interactive-bg-hover: #ffffff14; /* dsh-allow-color */
+    --dsw-alias-interactive-bg-hover-solid: #353638; /* dsh-allow-color */
+    --dsw-alias-interactive-bg-active: #ffffff24; /* dsh-allow-color */
+    --dsw-alias-interactive-bg-hover-danger: #f25a5a26; /* dsh-allow-color */
+    --dsw-alias-label-primary: #f9fafb; /* dsh-allow-color */
+    --dsw-alias-label-primary-foreground: #0f1115; /* dsh-allow-color */
+    --dsw-alias-label-secondary: #cfd3d6; /* dsh-allow-color */
+    --dsw-alias-label-tertiary: #adb2b8; /* dsh-allow-color */
+    --dsw-alias-label-caption: #81858c; /* dsh-allow-color */
+    --dsw-alias-label-dimmed: #43454a; /* dsh-allow-color */
+    --dsw-alias-state-business-primary: #7aaaff; /* dsh-allow-color */
+    --dsw-alias-state-business-tertiary: #34415b; /* dsh-allow-color */
+    --dsw-alias-state-error-primary: #f25a5a; /* dsh-allow-color */
+    --dsw-alias-state-success-primary: #22c55e; /* dsh-allow-color */
+    --dsw-alias-state-success-tertiary: #233c2c; /* dsh-allow-color */
+    --dsw-alias-state-warn-primary: #f59e0b; /* dsh-allow-color */
+    --dsw-alias-state-warn-tertiary: #27241f; /* dsh-allow-color */
+    --dsw-alias-state-warn-label: #dd8629; /* dsh-allow-color */
+    --dsw-alias-scrollbar-bg-l1: #3c3c3d; /* dsh-allow-color */
+    --dsw-alias-scrollbar-bg-l2: #545557; /* dsh-allow-color */
+    --dsw-alias-scrollbar-hover-l1: #545557; /* dsh-allow-color */
+    --dsw-alias-scrollbar-hover-l2: #65676b; /* dsh-allow-color */
+    --dsw-alias-switch-thumb: #adb2b8; /* dsh-allow-color */
+    --dsw-alias-tooltip-bg: #43454a; /* dsh-allow-color */
+    --dsw-menu-surface-fill: #43454a73; /* dsh-allow-color */
+    --dsw-elevation-stroke: inset 0 .5px 0 rgb(255 255 255 / .09), inset 0 0 0 .5px rgb(255 255 255 / .075), 0 0 0 .5px rgb(0 0 0 / .55); /* dsh-allow-color */
+    --dsw-elevation-panel: var(--dsw-elevation-stroke), 0 4px 10px 0 rgb(0 0 0 / .34), 0 12px 26px -4px rgb(0 0 0 / .46); /* dsh-allow-color */
+    --dsw-elevation-prominent: var(--dsw-elevation-stroke), 0 6px 14px 0 rgb(0 0 0 / .40), 0 16px 36px -4px rgb(0 0 0 / .56); /* dsh-allow-color */
+  }
+}
 
-  --dsw-bg-base: #151517;
-  --dsw-bg-card: #202024;
-  --dsw-bg-overlay: rgba(28, 28, 32, 0.85);
-  --dsw-bg-overlay-hover: rgba(255, 255, 255, 0.09);
+:root[data-theme="dark"],
+:root:has(> body[data-ds-dark-theme]) {
+  --dsw-alias-bg-base: #151517; /* dsh-allow-color */
+  --dsw-alias-bg-layer-1: #232324; /* dsh-allow-color */
+  --dsw-alias-bg-layer-2: #2c2c2e; /* dsh-allow-color */
+  --dsw-alias-bg-layer-3: #353638; /* dsh-allow-color */
+  --dsw-alias-bg-module-platform: #353638; /* dsh-allow-color */
+  --dsw-alias-bg-overlay: #61666b; /* dsh-allow-color */
+  --dsw-alias-bg-mask-1: #00000080; /* dsh-allow-color */
+  --dsw-alias-border-l1: #ffffff0f; /* dsh-allow-color */
+  --dsw-alias-border-l2: #ffffff1f; /* dsh-allow-color */
+  --dsw-alias-border-l3: #ffffff29; /* dsh-allow-color */
+  --dsw-alias-border-l4: #ffffff33; /* dsh-allow-color */
+  --dsw-alias-brand-primary: #f9fafb; /* dsh-allow-color */
+  --dsw-alias-button-primary-fill: var(--dsw-alias-brand-primary);
+  --dsw-alias-button-primary-hover: #ebeef2; /* dsh-allow-color */
+  --dsw-alias-button-info-fill: #7aaaff; /* dsh-allow-color */
+  --dsw-alias-button-info-hover: #4176e6; /* dsh-allow-color */
+  --dsw-alias-button-tool-bar-fill: #ffffff1a; /* dsh-allow-color */
+  --dsw-alias-button-tool-bar-hover: #ffffff2b; /* dsh-allow-color */
+  --dsw-alias-interactive-bg-hover: #ffffff14; /* dsh-allow-color */
+  --dsw-alias-interactive-bg-hover-solid: #353638; /* dsh-allow-color */
+  --dsw-alias-interactive-bg-active: #ffffff24; /* dsh-allow-color */
+  --dsw-alias-interactive-bg-hover-danger: #f25a5a26; /* dsh-allow-color */
+  --dsw-alias-label-primary: #f9fafb; /* dsh-allow-color */
+  --dsw-alias-label-primary-foreground: #0f1115; /* dsh-allow-color */
+  --dsw-alias-label-secondary: #cfd3d6; /* dsh-allow-color */
+  --dsw-alias-label-tertiary: #adb2b8; /* dsh-allow-color */
+  --dsw-alias-label-caption: #81858c; /* dsh-allow-color */
+  --dsw-alias-label-dimmed: #43454a; /* dsh-allow-color */
+  --dsw-alias-state-business-primary: #7aaaff; /* dsh-allow-color */
+  --dsw-alias-state-business-tertiary: #34415b; /* dsh-allow-color */
+  --dsw-alias-state-error-primary: #f25a5a; /* dsh-allow-color */
+  --dsw-alias-state-success-primary: #22c55e; /* dsh-allow-color */
+  --dsw-alias-state-success-tertiary: #233c2c; /* dsh-allow-color */
+  --dsw-alias-state-warn-primary: #f59e0b; /* dsh-allow-color */
+  --dsw-alias-state-warn-tertiary: #27241f; /* dsh-allow-color */
+  --dsw-alias-state-warn-label: #dd8629; /* dsh-allow-color */
+  --dsw-alias-scrollbar-bg-l1: #3c3c3d; /* dsh-allow-color */
+  --dsw-alias-scrollbar-bg-l2: #545557; /* dsh-allow-color */
+  --dsw-alias-scrollbar-hover-l1: #545557; /* dsh-allow-color */
+  --dsw-alias-scrollbar-hover-l2: #65676b; /* dsh-allow-color */
+  --dsw-alias-switch-thumb: #adb2b8; /* dsh-allow-color */
+  --dsw-alias-tooltip-bg: #43454a; /* dsh-allow-color */
+  --dsw-menu-surface-fill: #43454a73; /* dsh-allow-color */
+  --dsw-elevation-stroke: inset 0 .5px 0 rgb(255 255 255 / .09), inset 0 0 0 .5px rgb(255 255 255 / .075), 0 0 0 .5px rgb(0 0 0 / .55); /* dsh-allow-color */
+  --dsw-elevation-panel: var(--dsw-elevation-stroke), 0 4px 10px 0 rgb(0 0 0 / .34), 0 12px 26px -4px rgb(0 0 0 / .46); /* dsh-allow-color */
+  --dsw-elevation-prominent: var(--dsw-elevation-stroke), 0 6px 14px 0 rgb(0 0 0 / .40), 0 16px 36px -4px rgb(0 0 0 / .56); /* dsh-allow-color */
+}
 
-  --dsw-text-primary: #f9fafb;
-  --dsw-text-secondary: #979da6;
-  --dsw-text-dim: #6c7078;
+/* Semantic Bridge: Map Drawnix & whiteboard skin tokens to DSH + @kewen/dsh-ui tokens */
+body {
+  --dsw-brand-blue: var(--dsw-alias-state-business-primary);
+  --dsw-brand-blue-hover: color-mix(in oklab, var(--dsw-alias-state-business-primary) 86%, var(--dsw-alias-label-primary));
+  --dsw-brand-blue-dim: color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent);
 
-  --dsw-border-subtle: rgba(255, 255, 255, 0.12);
-  --dsw-border-elevated: rgba(255, 255, 255, 0.16);
-  --dsw-shadow-island: 0 8px 32px rgba(0, 0, 0, 0.42), 0 1px 3px rgba(0, 0, 0, 0.3);
-  --dsw-shadow-menu: 0 16px 40px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --dsw-bg-base: var(--dsw-alias-bg-base);
+  --dsw-bg-card: var(--dsh-surface-card, var(--dsw-alias-bg-layer-1));
+  --dsw-bg-overlay: var(--dsh-menu-surface-fill, var(--dsw-menu-surface-fill));
+  --dsw-bg-overlay-hover: var(--dsh-subtle-fill-hover);
 
-  /* 白板文本深色模式变量：常规文本亮白，根节点白底黑字 */
-  --dsw-canvas-text: #f9fafb;
-  --dsw-root-text: #1e1e1e;
+  --dsw-text-primary: var(--dsw-alias-label-primary);
+  --dsw-text-secondary: var(--dsw-alias-label-secondary);
+  --dsw-text-dim: var(--dsw-alias-label-tertiary);
 
-  --color-primary: #5686fe !important;
-  --color-primary-darker: #4176e6 !important;
-  --color-primary-darkest: #3264cf !important;
-  --color-primary-hover: #6b97fe !important;
-  --color-primary-light: rgba(65, 118, 230, 0.22) !important;
-  --color-brand-active: #5686fe !important;
-  --color-brand-hover: #5686fe !important;
+  --dsw-border-subtle: var(--dsw-alias-border-l2);
+  --dsw-border-elevated: var(--dsw-alias-border-l3);
+  --dsw-shadow-island: var(--dsh-glass-shadow);
+  --dsw-shadow-menu: var(--dsh-glass-shadow);
 
-  --color-gray-90: #f9fafb !important;
-  --color-gray-100: #ffffff !important;
-  --color-gray-80: #e6e8eb !important;
-  --color-gray-70: #d0d3d8 !important;
-  --color-gray-60: #979da6 !important;
-  --color-gray-50: #7b8089 !important;
-  --color-gray-40: #555861 !important;
-  --color-gray-30: rgba(255, 255, 255, 0.18) !important;
-  --color-gray-20: rgba(255, 255, 255, 0.1) !important;
-  --color-gray-10: rgba(255, 255, 255, 0.08) !important;
-  --color-gray-85: #1c1c20 !important;
+  --dsw-canvas-text: var(--dsw-alias-label-primary);
+  --dsw-root-text: var(--dsw-alias-label-primary);
 
-  --color-on-surface: #979da6 !important;
-  --text-primary-color: #f9fafb !important;
-  --color-text-primary: #f9fafb !important;
-  --color-text-secondary: #979da6 !important;
-  --icon-fill-color: #979da6 !important;
+  --color-primary: var(--dsw-alias-state-business-primary) !important;
+  --color-primary-darker: color-mix(in oklab, var(--dsw-alias-state-business-primary) 85%, var(--dsw-alias-label-primary)) !important;
+  --color-primary-darkest: color-mix(in oklab, var(--dsw-alias-state-business-primary) 72%, var(--dsw-alias-label-primary)) !important;
+  --color-primary-hover: color-mix(in oklab, var(--dsw-alias-state-business-primary) 88%, var(--dsw-alias-bg-base)) !important;
+  --color-primary-light: color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent) !important;
+  --color-brand-active: var(--dsw-alias-state-business-primary) !important;
+  --color-brand-hover: var(--dsw-alias-state-business-primary) !important;
 
-  --color-surface-lowest: #18181b !important;
-  --color-surface-low: #222226 !important;
-  --color-surface-mid: #2a2a30 !important;
-  --color-surface-high: rgba(65, 118, 230, 0.2) !important;
-  --color-surface-primary-container: rgba(65, 118, 230, 0.18) !important;
-  --color-on-primary-container: #5686fe !important;
+  --color-gray-100: var(--dsw-alias-label-primary) !important;
+  --color-gray-90: var(--dsw-alias-label-primary) !important;
+  --color-gray-85: var(--dsh-surface-sunken) !important;
+  --color-gray-80: color-mix(in oklab, var(--dsw-alias-label-primary) 84%, var(--dsw-alias-bg-base)) !important;
+  --color-gray-70: var(--dsw-alias-label-secondary) !important;
+  --color-gray-60: var(--dsw-alias-label-secondary) !important;
+  --color-gray-50: var(--dsw-alias-label-tertiary) !important;
+  --color-gray-40: var(--dsw-alias-label-caption) !important;
+  --color-gray-30: var(--dsw-alias-border-l3) !important;
+  --color-gray-20: var(--dsw-alias-border-l2) !important;
+  --color-gray-10: var(--dsh-subtle-fill) !important;
 
-  --island-bg-color: rgba(28, 28, 32, 0.85) !important;
-  --island-border-color: rgba(255, 255, 255, 0.12) !important;
-  --shadow-island: 0 12px 36px rgba(0, 0, 0, 0.5) !important;
+  --color-on-surface: var(--dsw-alias-label-secondary) !important;
+  --text-primary-color: var(--dsw-alias-label-primary) !important;
+  --color-text-primary: var(--dsw-alias-label-primary) !important;
+  --color-text-secondary: var(--dsw-alias-label-secondary) !important;
+  --icon-fill-color: var(--dsw-alias-label-secondary) !important;
 
-  --toast-bg-color: rgba(28, 28, 32, 0.92) !important;
-  --toast-border-color: rgba(255, 255, 255, 0.14) !important;
-  --toast-text-color: #f9fafb !important;
-  --dialog-border-color: rgba(255, 255, 255, 0.14) !important;
+  --color-surface-lowest: var(--dsw-alias-bg-base) !important;
+  --color-surface-low: var(--dsh-surface-card, var(--dsw-alias-bg-layer-1)) !important;
+  --color-surface-mid: var(--dsh-surface-floating, var(--dsw-alias-bg-layer-2)) !important;
+  --color-surface-high: color-mix(in srgb, var(--dsw-alias-state-business-primary) 16%, transparent) !important;
+  --color-surface-primary-container: color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent) !important;
+  --color-on-primary-container: var(--dsw-alias-state-business-primary) !important;
+
+  --island-bg-color: var(--dsh-capsule-surface-fill, var(--dsw-menu-surface-fill)) !important;
+  --island-border-color: transparent !important;
+  --shadow-island: var(--dsh-glass-shadow) !important;
+
+  --toast-bg-color: var(--dsh-toast-bg, var(--dsh-brand-fill)) !important;
+  --toast-border-color: transparent !important;
+  --toast-text-color: var(--dsh-toast-fg, var(--dsw-alias-label-primary-foreground)) !important;
+  --dialog-border-color: var(--dsw-alias-border-l3) !important;
+}
+
+body[data-ds-dark-theme],
+:root[data-theme="dark"] body {
+  --dsw-brand-blue-dim: color-mix(in srgb, var(--dsw-alias-state-business-primary) 20%, transparent);
+  --dsw-root-text: var(--dsw-alias-label-primary-foreground);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body {
+    --dsw-brand-blue-dim: color-mix(in srgb, var(--dsw-alias-state-business-primary) 20%, transparent);
+    --dsw-root-text: var(--dsw-alias-label-primary-foreground);
+  }
 }
 
 /* ================================================================
-   2. 基础画布与系统字体设定
+   2. Base Canvas & Typography
    ================================================================ */
 
-body, .drawnix, .plait-board-container {
+body,
+.drawnix,
+.plait-board-container {
   font-family: var(--dsw-font-family) !important;
   -webkit-font-smoothing: antialiased;
 }
 
-/* 画布背景色根据 DSH 主题动态切换（即时响应，禁止淡入过渡动画以防白闪） */
 .board-host-svg,
 .theme-dark .board-host-svg,
 .plait-board-container,
@@ -229,20 +279,13 @@ body, .drawnix, .plait-board-container {
   background-color: var(--dsw-bg-base) !important;
 }
 
-/* 隐藏空画布时的引导水印 */
-.drawnix-tutorial {
-  display: none !important;
-}
-
-/* 彻底隐藏 Drawnix 原生残缺主题切换器（防冲突防污染） */
+.drawnix-tutorial,
 .drawnix .theme-toolbar {
   display: none !important;
 }
 
 /* ================================================================
-   3. 顶部导航与底部创作 Dock 工具栏规范 (38px Medium Standard Tier)
-      - 顶部两端对齐：左侧全局导航（文档/历史），右侧视口缩放
-      - 底部居中悬浮：核心创作工具 Dock（画笔/形状/连线/文字等）
+   3. Top Navigation & Bottom Creation Dock (38px Medium Tier)
    ================================================================ */
 
 .drawnix .app-toolbar,
@@ -259,7 +302,6 @@ body, .drawnix, .plait-board-container {
   right: 12px !important;
 }
 
-/* 底部居中悬浮创作 Dock (Bottom Creation Dock) */
 .drawnix .draw-toolbar,
 .drawnix--mobile.drawnix .draw-toolbar {
   position: absolute !important;
@@ -270,14 +312,12 @@ body, .drawnix, .plait-board-container {
   z-index: 100 !important;
 }
 
-/* Drawnix 全局 Toast 提示上移避让底部 Dock */
 .drawnix .drawnix-toast-wrapper,
 .drawnix-toast-wrapper {
   bottom: 68px !important;
   z-index: 2023 !important;
 }
 
-/* 顶部悬浮胶囊外壳容器：标准 38px 高度，与画布浮动属性栏（popup-toolbar）高度完全一致 */
 .drawnix .app-toolbar.island,
 .drawnix .app-toolbar .island,
 .drawnix .draw-toolbar.island,
@@ -287,14 +327,14 @@ body, .drawnix, .plait-board-container {
   height: 38px !important;
   min-height: 38px !important;
   max-height: 38px !important;
-  padding: 3px 4px !important;
+  padding: 4px !important;
   box-sizing: border-box !important;
   display: inline-flex !important;
   align-items: center !important;
-  border-radius: var(--dsw-radius-md) !important;
+  border-radius: var(--dsw-radius-md, 12px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
 }
 
-/* 内部 Stack 排版间距自然微展（3px 间距，呼吸感适中） */
 .drawnix .app-toolbar .stack,
 .drawnix .draw-toolbar .stack,
 .drawnix .zoom-toolbar .stack {
@@ -304,7 +344,6 @@ body, .drawnix, .plait-board-container {
   align-items: center !important;
 }
 
-/* 按钮尺寸统一规范为 30px × 30px（比 26px 增大 4px，点击区域扩大 33%） */
 .drawnix .app-toolbar .tool-icon,
 .drawnix .app-toolbar .tool-icon__icon,
 .drawnix .app-toolbar .tool-icon_type_button,
@@ -325,7 +364,8 @@ body, .drawnix, .plait-board-container {
   max-height: 30px !important;
   padding: 0 !important;
   margin: 0 !important;
-  border-radius: var(--dsw-radius-sm) !important;
+  border-radius: var(--dsw-radius-sm, 8px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -333,7 +373,6 @@ body, .drawnix, .plait-board-container {
   position: relative !important;
 }
 
-/* SVG 图标尺寸优化为 17px × 17px，线条更清晰醒目，辨识度高 */
 .drawnix .app-toolbar .tool-icon__icon svg,
 .drawnix .app-toolbar svg,
 .drawnix .draw-toolbar .tool-icon__icon svg,
@@ -347,18 +386,17 @@ body, .drawnix, .plait-board-container {
   flex-shrink: 0 !important;
 }
 
-/* 快捷键微型角标适配 */
 .drawnix .draw-toolbar .tool-icon .tool-icon__keybinding {
-  font-size: 9px !important;
+  font-size: var(--dsh-text-2xs, 10px) !important;
   line-height: 1 !important;
   bottom: 2px !important;
   right: 2.5px !important;
   opacity: 0.65 !important;
   font-weight: 500 !important;
+  font-variant-numeric: tabular-nums !important;
   pointer-events: none !important;
 }
 
-/* 缩放触发器（居中百分比，如 100%） */
 .drawnix .zoom-toolbar .zoom-menu-trigger {
   width: 48px !important;
   min-width: 48px !important;
@@ -368,38 +406,56 @@ body, .drawnix, .plait-board-container {
   max-height: 30px !important;
   padding: 0 4px !important;
   margin: 0 !important;
-  font-size: 12.5px !important;
+  font-size: var(--dsh-text-sm, 12px) !important;
   font-weight: 500 !important;
+  font-variant-numeric: tabular-nums !important;
   line-height: 30px !important;
   letter-spacing: -0.2px !important;
-  border-radius: var(--dsw-radius-sm) !important;
+  border-radius: var(--dsw-radius-sm, 8px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   box-sizing: border-box !important;
 }
 
-/* 移除 zoom-toolbar 默认多余的直角截断，统一采用微圆角 */
 .drawnix .zoom-toolbar .zoom-out-button,
 .drawnix .zoom-toolbar .zoom-in-button {
-  border-radius: var(--dsw-radius-sm) !important;
+  border-radius: var(--dsw-radius-sm, 8px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
 }
 
 /* ================================================================
-   4. 核心悬浮胶囊栏（.island）——DSH 官方级毛玻璃质感
+   4. Shared 待办栏透影 Glass Islands (.island)
    ================================================================ */
 
 .drawnix .island {
-  background-color: var(--dsw-bg-overlay) !important;
-  backdrop-filter: blur(24px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
-  border: 1px solid var(--dsw-border-subtle) !important;
-  border-radius: var(--dsw-radius-md) !important;
-  box-shadow: var(--dsw-shadow-island) !important;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  isolation: isolate;
+  overflow: visible !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 0 !important;
+  border-radius: var(--dsw-radius-md, 12px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
+  box-shadow: none !important;
 }
 
-/* 工具栏内按钮与图标精致化 */
+.drawnix .island::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  corner-shape: inherit;
+  background: var(--dsh-capsule-surface-fill, var(--dsw-menu-surface-fill)) !important;
+  backdrop-filter: var(--dsh-capsule-backdrop-filter, blur(8px) saturate(1.3)) !important;
+  -webkit-backdrop-filter: var(--dsh-capsule-backdrop-filter, blur(8px) saturate(1.3)) !important;
+  box-shadow: var(--dsh-glass-shadow) !important;
+  transition: background-color var(--dsh-dur-hover, 120ms) var(--dsh-ease-out, ease) !important;
+}
+
 .drawnix .island .menu-button,
 .drawnix .island .drawnix-button,
 .drawnix .island .tool-icon_type_button,
@@ -408,27 +464,28 @@ body, .drawnix, .plait-board-container {
 .drawnix .island .zoom-in-button,
 .drawnix .island .zoom-out-button {
   color: var(--dsw-text-secondary) !important;
-  border-radius: var(--dsw-radius-sm) !important;
+  border-radius: var(--dsw-radius-sm, 8px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
   border: 1px solid transparent !important;
   background: transparent !important;
   outline: none !important;
   box-shadow: none !important;
-  transition: all 0.15s ease !important;
+  transition: background-color var(--dsh-dur-hover, 120ms) ease, color var(--dsh-dur-hover, 120ms) ease !important;
 }
 
-/* 按钮悬停交互微质感 */
-.drawnix .island .menu-button:hover,
-.drawnix .island .drawnix-button:hover,
-.drawnix .island .tool-icon_type_button:hover,
-.drawnix .island .tool-icon:hover,
-.drawnix .island .zoom-menu-trigger:hover,
-.drawnix .island .zoom-in-button:hover,
-.drawnix .island .zoom-out-button:hover {
-  background-color: var(--dsw-bg-overlay-hover) !important;
-  color: var(--dsw-text-primary) !important;
+@media (hover: hover) {
+  .drawnix .island .menu-button:hover,
+  .drawnix .island .drawnix-button:hover,
+  .drawnix .island .tool-icon_type_button:hover,
+  .drawnix .island .tool-icon:hover,
+  .drawnix .island .zoom-menu-trigger:hover,
+  .drawnix .island .zoom-in-button:hover,
+  .drawnix .island .zoom-out-button:hover {
+    background-color: var(--dsh-toolbar-fill-hover) !important;
+    color: var(--dsw-text-primary) !important;
+  }
 }
 
-/* 激活选中态（DeepSeek Brand Blue 品牌蓝高亮） */
 .drawnix .island .menu-button.active,
 .drawnix .island .drawnix-button.active,
 .drawnix .island .tool-icon_type_button.tool-icon--selected,
@@ -437,8 +494,8 @@ body, .drawnix, .plait-board-container {
 .drawnix .island .tool-icon .tool-icon_type_radio:checked + .tool-icon__icon,
 .drawnix .island .tool-icon .tool-icon_type_checkbox:checked + .tool-icon__icon {
   background-color: var(--dsw-brand-blue-dim) !important;
-  color: var(--dsw-brand-blue-hover) !important;
-  border-color: var(--dsw-brand-blue-dim) !important;
+  color: var(--dsw-brand-blue) !important;
+  border-color: transparent !important;
 }
 
 .drawnix .island .tool-icon--selected svg,
@@ -446,41 +503,66 @@ body, .drawnix, .plait-board-container {
 .drawnix .island .menu-button.active svg,
 .drawnix .island .tool-icon .tool-icon_type_radio:checked + .tool-icon__icon svg,
 .drawnix .island .tool-icon .tool-icon_type_checkbox:checked + .tool-icon__icon svg {
-  color: var(--dsw-brand-blue-hover) !important;
+  color: var(--dsw-brand-blue) !important;
 }
 
-/* 分割线微调 */
 .drawnix .island .island-divider {
   background-color: var(--dsw-border-subtle) !important;
 }
 
 /* ================================================================
-   5. 汉堡菜单 / 右键菜单 / 子菜单 / 缩放菜单 深度适配
+   5. Hamburger Menu / Context Menu / Submenu / Zoom Menu
    ================================================================ */
 
-/* 下拉菜单 & 子菜单容器（DSH 官方级高级毛玻璃通透质感，与工具栏完全一致） */
-.drawnix .menu .menu-container,
-.drawnix .menu .island {
-  background-color: var(--dsw-bg-overlay) !important;
-  backdrop-filter: blur(28px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
-  border: 1px solid var(--dsw-border-elevated) !important;
-  border-radius: var(--dsw-radius-md) !important;
-  box-shadow: var(--dsw-shadow-menu) !important;
-  padding: 6px !important;
+.drawnix .menu {
+  position: relative;
+  isolation: isolate;
+  overflow: visible !important;
+  border-radius: var(--dsw-radius-lg, 16px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
 }
 
-/* 菜单项文字 & 链接 - 全状态严格锁定字号与字重，绝对杜绝悬停抖动/变大变粗 */
+.drawnix .menu::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  corner-shape: inherit;
+  background: var(--dsh-menu-surface-fill, var(--dsw-menu-surface-fill)) !important;
+  backdrop-filter: var(--dsh-menu-backdrop-filter, blur(13px) saturate(1.3)) !important;
+  -webkit-backdrop-filter: var(--dsh-menu-backdrop-filter, blur(13px) saturate(1.3)) !important;
+  box-shadow: var(--dsh-menu-glass-shadow, var(--dsh-glass-shadow)) !important;
+}
+
+.drawnix .menu .menu-container,
+.drawnix .menu .island {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 0 !important;
+  border-radius: var(--dsw-radius-lg, 16px) !important; /* dsh-allow-corner */
+  corner-shape: round !important;
+  box-shadow: none !important;
+  padding: 4px !important;
+}
+
+.drawnix .menu .menu-container::before,
+.drawnix .menu .island::before {
+  content: none !important;
+  display: none !important;
+}
+
 .drawnix .menu .menu-item,
 .drawnix .menu .menu-item-base,
 .drawnix .menu .menu-item__text,
 .drawnix .menu .menu-item a,
 .drawnix .menu a.menu-item,
-.drawnix .menu .menu-item:hover,
 .drawnix .menu .menu-item--active,
 .drawnix .menu .menu-item:active {
   color: var(--dsw-text-primary) !important;
-  font-size: 13px !important;
+  font-size: var(--dsh-text-md, 13px) !important;
   font-weight: 400 !important;
   line-height: 1.4 !important;
   letter-spacing: normal !important;
@@ -488,7 +570,11 @@ body, .drawnix, .plait-board-container {
   box-shadow: none !important;
 }
 
-/* 消除所有焦点的默认黄橙色外边框 */
+.drawnix .menu .menu-item {
+  border-radius: var(--dsw-radius-md, 12px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
+}
+
 .drawnix .menu .menu-item:focus,
 .drawnix .menu .menu-item:focus-visible,
 .drawnix .menu .menu-item-base:focus,
@@ -502,17 +588,15 @@ body, .drawnix, .plait-board-container {
   box-shadow: none !important;
 }
 
-/* 菜单项左侧图标 */
 .drawnix .menu .menu-item svg,
 .drawnix .menu .menu-item__left svg,
 .drawnix .menu .menu-item-bare svg {
   color: var(--dsw-text-secondary) !important;
   width: 15px !important;
   height: 15px !important;
-  transition: color 0.15s ease !important;
+  transition: color var(--dsh-dur-hover, 120ms) ease !important;
 }
 
-/* 快捷键文本与二级菜单箭头 */
 .drawnix .menu .menu-item__shortcut,
 .drawnix .menu .menu-item__label,
 .drawnix .menu .menu-item__shortcut--orphaned,
@@ -521,124 +605,164 @@ body, .drawnix, .plait-board-container {
   opacity: 0.85 !important;
 }
 
-/* 菜单项悬停态 & 带有子菜单展开的父级项（如外观、Language） */
-.drawnix .menu .menu-item:hover,
 .drawnix .menu .menu-item--active {
-  background-color: var(--dsw-bg-overlay-hover) !important;
+  background-color: var(--dsh-subtle-fill-hover) !important;
   color: var(--dsw-text-primary) !important;
-  border-radius: var(--dsw-radius-sm) !important;
+  border-radius: var(--dsw-radius-md, 12px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
 }
 
-/* 仅在纯叶子选项（子菜单内的选中项，如：跟随系统/DSH、深色、浅色、中文等）应用品牌蓝选中态 */
 .drawnix .menu .menu-item--active:not(:has(.menu-item__submenu-indicator)) {
   background-color: var(--dsw-brand-blue-dim) !important;
-  color: var(--dsw-brand-blue-hover) !important;
+  color: var(--dsw-brand-blue) !important;
 }
 
 .drawnix .menu .menu-item--active:not(:has(.menu-item__submenu-indicator)) svg,
 .drawnix .menu .menu-item--active:not(:has(.menu-item__submenu-indicator)) .menu-item__left svg {
-  color: var(--dsw-brand-blue-hover) !important;
+  color: var(--dsw-brand-blue) !important;
 }
 
-.drawnix .menu .menu-item:hover svg,
-.drawnix .menu .menu-item:hover .menu-item__left svg {
-  color: var(--dsw-text-primary) !important;
+@media (hover: hover) {
+  .drawnix .menu .menu-item:hover {
+    background-color: var(--dsh-subtle-fill-hover) !important;
+    color: var(--dsw-text-primary) !important;
+    font-size: var(--dsh-text-md, 13px) !important;
+    font-weight: 400 !important;
+    line-height: 1.4 !important;
+    border-radius: var(--dsw-radius-md, 12px) !important;
+    corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
+  }
+
+  .drawnix .menu .menu-item:hover svg,
+  .drawnix .menu .menu-item:hover .menu-item__left svg {
+    color: var(--dsw-text-primary) !important;
+  }
+
+  .drawnix .menu .menu-item:hover .menu-item__shortcut,
+  .drawnix .menu .menu-item:hover .menu-item__submenu-indicator svg {
+    color: var(--dsw-text-secondary) !important;
+  }
 }
 
-.drawnix .menu .menu-item:hover .menu-item__shortcut,
-.drawnix .menu .menu-item:hover .menu-item__submenu-indicator svg {
-  color: var(--dsw-text-secondary) !important;
-}
-
-/* 菜单项激活态 */
 .drawnix .menu .menu-item:active {
-  background-color: var(--dsw-brand-blue-dim) !important;
-  color: var(--dsw-brand-blue-hover) !important;
-  border-color: var(--dsw-brand-blue-dim) !important;
+  background-color: var(--dsh-subtle-fill-active) !important;
+  color: var(--dsw-brand-blue) !important;
 }
 
-/* 菜单内设置项（如导出透明背景开关） */
 .drawnix .menu .menu-item--setting {
-  background-color: var(--dsw-bg-overlay-hover) !important;
-  border-radius: var(--dsw-radius-sm) !important;
-  margin-top: 6px !important;
+  background-color: var(--dsh-subtle-fill) !important;
+  border-radius: var(--dsw-radius-md, 12px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
+  margin-top: 4px !important;
 }
 
 .drawnix .menu .menu-item .menu-item-switch {
   background-color: var(--dsw-border-elevated) !important;
   border: 1px solid var(--dsw-border-subtle) !important;
+  border-radius: 999px !important;
+  corner-shape: round !important;
 }
 
 .drawnix .menu .menu-item .menu-item-switch__thumb {
-  background-color: var(--dsw-text-secondary) !important;
+  background-color: var(--dsh-slider-thumb-bg, var(--dsw-alias-switch-thumb)) !important;
+  border-radius: 50% !important;
+  corner-shape: round !important;
 }
 
 .drawnix .menu .menu-item .menu-item-switch--checked {
-  background-color: var(--dsw-brand-blue) !important;
-  border-color: var(--dsw-brand-blue) !important;
+  background-color: var(--dsh-switch-active-bg, var(--dsh-brand-fill)) !important;
+  border-color: var(--dsh-switch-active-bg, var(--dsh-brand-fill)) !important;
 }
 
 .drawnix .menu .menu-item .menu-item-switch--checked .menu-item-switch__thumb {
-  background-color: #ffffff !important;
+  background-color: var(--dsh-accent-on-color, var(--dsw-alias-label-primary-foreground)) !important;
+  box-shadow: var(--dsh-switch-active-thumb-shadow) !important;
 }
 
-/* 菜单内分割线 */
 .drawnix .menu div[style*="height: 1px"],
 .drawnix .menu div[style*="height:1px"] {
   background-color: var(--dsw-border-subtle) !important;
-  margin: 5px 6px !important;
+  margin: 4px 8px !important;
 }
 
 /* ================================================================
-   6. Radix 下拉选择框与弹出浮动菜单适配
+   6. Radix Select & Floating Popovers
    ================================================================ */
 
 .drawnix .dx-SelectTrigger {
-  background-color: var(--dsw-bg-overlay-hover) !important;
+  background-color: var(--dsh-toolbar-fill) !important;
   border: 1px solid var(--dsw-border-subtle) !important;
-  border-radius: var(--dsw-radius-sm) !important;
+  border-radius: var(--dsw-radius-sm, 8px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
   color: var(--dsw-text-primary) !important;
 }
 
-.drawnix .dx-SelectTrigger:hover {
-  border-color: var(--dsw-border-elevated) !important;
+@media (hover: hover) {
+  .drawnix .dx-SelectTrigger:hover {
+    background-color: var(--dsh-toolbar-fill-hover) !important;
+    border-color: var(--dsw-border-elevated) !important;
+  }
 }
 
 .drawnix .dx-SelectContent {
-  background-color: var(--dsw-bg-overlay) !important;
-  backdrop-filter: blur(28px) !important;
-  -webkit-backdrop-filter: blur(28px) !important;
-  border: 1px solid var(--dsw-border-elevated) !important;
-  border-radius: var(--dsw-radius-md) !important;
-  box-shadow: var(--dsw-shadow-menu) !important;
+  isolation: isolate;
+  overflow: visible !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 0 !important;
+  border-radius: var(--dsw-radius-md, 12px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
+  box-shadow: none !important;
   padding: 4px !important;
+}
+
+.drawnix .dx-SelectContent::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  corner-shape: inherit;
+  background: var(--dsh-menu-surface-fill, var(--dsw-menu-surface-fill)) !important;
+  backdrop-filter: var(--dsh-menu-backdrop-filter, blur(8px) saturate(1.3)) !important;
+  -webkit-backdrop-filter: var(--dsh-menu-backdrop-filter, blur(8px) saturate(1.3)) !important;
+  box-shadow: var(--dsh-glass-shadow) !important;
+}
+
+.drawnix .dx-SelectViewport {
+  border-radius: calc(var(--dsw-radius-md, 12px) - 4px); /* dsh-allow-corner */
+  corner-shape: round;
 }
 
 .drawnix .dx-SelectItem {
   color: var(--dsw-text-primary) !important;
-  border-radius: var(--dsw-radius-sm) !important;
+  border-radius: var(--dsw-radius-sm, 8px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
 }
 
 .drawnix .dx-SelectItem[data-highlighted] {
-  background-color: var(--dsw-brand-blue-dim) !important;
-  color: var(--dsw-brand-blue-hover) !important;
+  background-color: var(--dsh-subtle-fill-hover) !important;
+  color: var(--dsw-text-primary) !important;
 }
 
 /* ================================================================
-   7. 浮动属性面板（选中文本、图形时的属性工具栏）
-   【Apple / Figma 极简轻盈流线设计：单层毛玻璃胶囊 + Ghost 幽灵按键 + 经典无填充标】
+   7. Floating Property Toolbar (.popup-toolbar / .link-popup)
    ================================================================ */
 
-/* 浮动属性工具栏外层胶囊：轻盈、高透、圆润 */
 .drawnix .popup-toolbar,
 .drawnix .popup-toolbar.island,
 .drawnix .link-popup {
-  background-color: var(--dsw-bg-overlay) !important;
-  backdrop-filter: blur(28px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
-  border: 1px solid var(--dsw-border-elevated) !important;
-  border-radius: 12px !important;
-  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.2) !important;
+  isolation: isolate;
+  overflow: visible !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 0 !important;
+  border-radius: var(--dsw-radius-md, 12px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
+  box-shadow: none !important;
   color: var(--dsw-text-primary) !important;
   padding: 4px 6px !important;
   height: 38px !important;
@@ -648,7 +772,22 @@ body, .drawnix, .plait-board-container {
   gap: 3px !important;
 }
 
-/* 按钮全部回归 Ghost 幽灵态：无静态重叠边框，悬停才亮起质感 */
+.drawnix .popup-toolbar::before,
+.drawnix .popup-toolbar.island::before,
+.drawnix .link-popup::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  corner-shape: inherit;
+  background: var(--dsh-menu-surface-fill, var(--dsw-menu-surface-fill)) !important;
+  backdrop-filter: var(--dsh-menu-backdrop-filter, blur(8px) saturate(1.3)) !important;
+  -webkit-backdrop-filter: var(--dsh-menu-backdrop-filter, blur(8px) saturate(1.3)) !important;
+  box-shadow: var(--dsh-glass-shadow) !important;
+}
+
 .drawnix .popup-toolbar .property-button,
 .drawnix .popup-toolbar .tool-icon,
 .drawnix .popup-toolbar .tool-icon_type_button,
@@ -659,7 +798,8 @@ body, .drawnix, .plait-board-container {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  border-radius: var(--dsw-radius-sm) !important;
+  border-radius: var(--dsw-radius-sm, 8px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
   border: 1px solid transparent !important;
   background: transparent !important;
   color: var(--dsw-text-secondary) !important;
@@ -668,27 +808,26 @@ body, .drawnix, .plait-board-container {
   outline: none !important;
   box-shadow: none !important;
   box-sizing: border-box !important;
-  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  transition: background-color var(--dsh-dur-hover, 120ms) ease, color var(--dsh-dur-hover, 120ms) ease !important;
   cursor: pointer !important;
 }
 
-/* 悬停状态：轻微半透明微光 */
-.drawnix .popup-toolbar .property-button:hover,
-.drawnix .popup-toolbar .tool-icon:hover,
-.drawnix .popup-toolbar .tool-icon_type_button:hover,
-.drawnix .popup-toolbar button:hover {
-  background-color: var(--dsw-bg-overlay-hover) !important;
-  color: var(--dsw-text-primary) !important;
+@media (hover: hover) {
+  .drawnix .popup-toolbar .property-button:hover,
+  .drawnix .popup-toolbar .tool-icon:hover,
+  .drawnix .popup-toolbar .tool-icon_type_button:hover,
+  .drawnix .popup-toolbar button:hover {
+    background-color: var(--dsh-toolbar-fill-hover) !important;
+    color: var(--dsw-text-primary) !important;
+  }
 }
 
-/* 激活选中态：品牌蓝强调 */
 .drawnix .popup-toolbar .tool-icon--selected,
 .drawnix .popup-toolbar .property-button.tool-icon--selected {
   background-color: var(--dsw-brand-blue-dim) !important;
-  color: var(--dsw-brand-blue-hover) !important;
+  color: var(--dsw-brand-blue) !important;
 }
 
-/* 字号调节输入框：扁平细腻内嵌样式（类似 macOS 原生步进器） */
 .drawnix .popup-toolbar .popup-font-size {
   height: 28px !important;
   min-height: 28px !important;
@@ -696,32 +835,32 @@ body, .drawnix, .plait-board-container {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  background-color: rgba(255, 255, 255, 0.06) !important;
+  background-color: var(--dsh-subtle-fill) !important;
   color: var(--dsw-text-primary) !important;
-  border-radius: var(--dsw-radius-sm) !important;
+  border-radius: var(--dsw-radius-sm, 8px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
   border: 1px solid var(--dsw-border-subtle) !important;
   padding: 0 3px !important;
   box-sizing: border-box !important;
   margin-right: 3px !important;
   overflow: hidden !important;
-  transition: all 0.15s ease !important;
+  transition: background-color var(--dsh-dur-hover, 120ms) ease, border-color var(--dsh-dur-hover, 120ms) ease !important;
 }
 
-:root[data-theme="light"] .drawnix .popup-toolbar .popup-font-size {
-  background-color: rgba(0, 0, 0, 0.04) !important;
-}
-
-.drawnix .popup-toolbar .popup-font-size:hover {
-  background-color: rgba(255, 255, 255, 0.1) !important;
-  border-color: var(--dsw-border-elevated) !important;
+@media (hover: hover) {
+  .drawnix .popup-toolbar .popup-font-size:hover {
+    background-color: var(--dsh-subtle-fill-hover) !important;
+    border-color: var(--dsw-border-elevated) !important;
+  }
 }
 
 .drawnix .popup-toolbar .popup-font-size .popup-font-size__input {
   width: 28px !important;
   height: 28px !important;
   line-height: 28px !important;
-  font-size: 13px !important;
+  font-size: var(--dsh-text-md, 13px) !important;
   font-weight: 500 !important;
+  font-variant-numeric: tabular-nums !important;
   color: var(--dsw-text-primary) !important;
   background: transparent !important;
   border: none !important;
@@ -754,13 +893,16 @@ body, .drawnix, .plait-board-container {
   cursor: pointer !important;
   padding: 0 !important;
   margin: 0 !important;
-  border-radius: 2px !important;
-  transition: all 0.12s ease !important;
+  border-radius: var(--dsw-radius-xs, 4px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
+  transition: background-color var(--dsh-dur-hover, 120ms) ease, color var(--dsh-dur-hover, 120ms) ease !important;
 }
 
-.drawnix .popup-toolbar .popup-font-size .popup-font-size__stepper-button:hover {
-  background-color: rgba(255, 255, 255, 0.18) !important;
-  color: var(--dsw-text-primary) !important;
+@media (hover: hover) {
+  .drawnix .popup-toolbar .popup-font-size .popup-font-size__stepper-button:hover {
+    background-color: var(--dsh-toolbar-fill-hover) !important;
+    color: var(--dsw-text-primary) !important;
+  }
 }
 
 .drawnix .popup-toolbar .popup-font-size .popup-font-size__stepper-icon {
@@ -769,11 +911,11 @@ body, .drawnix, .plait-board-container {
   display: block !important;
 }
 
-/* 描边色圆环与实心填充色圆盘：自然呼吸感 */
 .drawnix .popup-toolbar .property-button .stroke-label {
   width: 16px !important;
   height: 16px !important;
   border-radius: 50% !important;
+  corner-shape: round !important;
   border-width: 2.5px !important;
   box-sizing: border-box !important;
   display: inline-block !important;
@@ -785,6 +927,7 @@ body, .drawnix, .plait-board-container {
   width: 16px !important;
   height: 16px !important;
   border-radius: 50% !important;
+  corner-shape: round !important;
   box-sizing: border-box !important;
   display: inline-block !important;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.3), 0 1px 3px rgba(0, 0, 0, 0.25) !important;
@@ -795,40 +938,41 @@ body, .drawnix, .plait-board-container {
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2), 0 1px 2px rgba(0, 0, 0, 0.1) !important;
 }
 
-/* 【关键革新】透明/无填充色图标：经典设计软件通用的斜杠禁止圆环 ⊘ */
 .drawnix .popup-toolbar .background-color-icon {
   width: 16px !important;
   height: 16px !important;
   min-width: 16px !important;
   min-height: 16px !important;
   border-radius: 50% !important;
+  corner-shape: round !important;
   border: 1.5px solid var(--dsw-text-secondary) !important;
-  background: linear-gradient(135deg, transparent 43%, #ef4444 44%, #ef4444 56%, transparent 57%) !important;
+  background: linear-gradient(135deg, transparent 43%, var(--dsw-alias-state-error-primary) 44%, var(--dsw-alias-state-error-primary) 56%, transparent 57%) !important;
   box-sizing: border-box !important;
   display: block !important;
   margin: auto !important;
   opacity: 0.9 !important;
-  transition: opacity 0.15s ease !important;
+  transition: opacity var(--dsh-dur-hover, 120ms) ease !important;
 }
 
-.drawnix .popup-toolbar .property-button:hover .background-color-icon {
-  opacity: 1 !important;
-  border-color: var(--dsw-text-primary) !important;
+@media (hover: hover) {
+  .drawnix .popup-toolbar .property-button:hover .background-color-icon {
+    opacity: 1 !important;
+    border-color: var(--dsw-text-primary) !important;
+  }
 }
 
-/* 隐藏原本发黑、粗糙且不可见的原生黑格子 SVG 子图元 */
 .drawnix .popup-toolbar .background-color-icon g,
 .drawnix .popup-toolbar .background-color-icon path,
 .drawnix .popup-toolbar .background-color-icon circle {
   display: none !important;
 }
 
-/* 通用输入框与选择框 */
 .drawnix select,
 .drawnix input {
-  background-color: var(--dsw-bg-overlay-hover) !important;
+  background-color: var(--dsh-surface-sunken) !important;
   border: 1px solid var(--dsw-border-subtle) !important;
-  border-radius: var(--dsw-radius-sm) !important;
+  border-radius: var(--dsw-radius-sm, 8px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
   color: var(--dsw-text-primary) !important;
   padding: 4px 8px !important;
   outline: none !important;
@@ -840,15 +984,16 @@ body, .drawnix, .plait-board-container {
 }
 
 /* ================================================================
-   8. 模态弹窗适配（清除画布确认弹窗 & Mermaid / Markdown 导入弹窗）
+   8. Drawnix Dialogs (.clean-confirm / .Dialog) — Solid Floating Card
    ================================================================ */
 
 .drawnix .clean-confirm,
 .clean-confirm {
-  background-color: var(--dsw-bg-card) !important;
-  border: 1px solid var(--dsw-border-elevated) !important;
-  border-radius: var(--dsw-radius-md) !important;
-  box-shadow: var(--dsw-shadow-menu) !important;
+  background-color: var(--dsh-surface-floating, var(--dsw-alias-bg-layer-2)) !important;
+  border: 0 !important;
+  border-radius: var(--dsw-radius-lg, 16px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
+  box-shadow: var(--dsw-elevation-prominent) !important;
   color: var(--dsw-text-primary) !important;
 }
 
@@ -861,31 +1006,38 @@ body, .drawnix, .plait-board-container {
 }
 
 .clean-confirm__button--cancel {
-  background-color: var(--dsw-bg-overlay-hover) !important;
+  background-color: var(--dsh-toolbar-fill) !important;
   color: var(--dsw-text-primary) !important;
-  border: 1px solid var(--dsw-border-subtle) !important;
-}
-
-.clean-confirm__button--cancel:hover {
-  background-color: var(--dsw-border-elevated) !important;
+  border: 1px solid transparent !important;
+  border-radius: 999px !important;
+  corner-shape: round !important;
 }
 
 .clean-confirm__button--ok {
-  background-color: #e5484d !important;
-  color: #ffffff !important;
+  background-color: var(--dsh-danger-solid-bg) !important;
+  color: var(--dsh-solid-on-color, var(--dsw-alias-label-primary-foreground)) !important;
   border: none !important;
+  border-radius: 999px !important;
+  corner-shape: round !important;
 }
 
-.clean-confirm__button--ok:hover {
-  background-color: #f2555a !important;
+@media (hover: hover) {
+  .clean-confirm__button--cancel:hover {
+    background-color: var(--dsh-toolbar-fill-hover) !important;
+  }
+
+  .clean-confirm__button--ok:hover {
+    background-color: var(--dsh-danger-solid-hover) !important;
+  }
 }
 
-/* Mermaid / Markdown 大弹窗 */
 .drawnix .Dialog,
 .drawnix .Dialog.ttd-dialog {
-  background-color: var(--dsw-bg-card) !important;
-  border: 1px solid var(--dsw-border-elevated) !important;
-  border-radius: var(--dsw-radius-lg) !important;
+  background-color: var(--dsh-surface-floating, var(--dsw-alias-bg-layer-2)) !important;
+  border: 0 !important;
+  border-radius: var(--dsw-radius-lg, 16px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
+  box-shadow: var(--dsw-elevation-prominent) !important;
   color: var(--dsw-text-primary) !important;
 }
 
@@ -894,14 +1046,18 @@ body, .drawnix, .plait-board-container {
 }
 
 .drawnix .ttd-dialog-panel textarea {
-  background-color: var(--dsw-bg-base) !important;
+  background-color: var(--dsh-surface-sunken) !important;
   color: var(--dsw-text-primary) !important;
   border: 1px solid var(--dsw-border-subtle) !important;
+  border-radius: var(--dsw-radius-md, 12px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
 }
 
 .drawnix .ttd-dialog-output-wrapper {
-  background-color: var(--dsw-bg-base) !important;
+  background-color: var(--dsh-surface-sunken) !important;
   border: 1px solid var(--dsw-border-subtle) !important;
+  border-radius: var(--dsw-radius-md, 12px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
 }
 
 .drawnix .ttd-dialog-tab-trigger {
@@ -909,25 +1065,28 @@ body, .drawnix, .plait-board-container {
 }
 
 .drawnix .ttd-dialog-tab-trigger[data-state=active] {
-  color: var(--dsw-brand-blue-hover) !important;
+  color: var(--dsw-brand-blue) !important;
   border-bottom: 2px solid var(--dsw-brand-blue) !important;
 }
 
 .drawnix .ttd-dialog-panel-button.drawnix-button {
-  background-color: var(--dsw-brand-blue) !important;
-  color: #ffffff !important;
+  background-color: var(--dsh-cta-bg, var(--dsh-brand-fill)) !important;
+  color: var(--dsh-cta-fg, var(--dsw-alias-label-primary-foreground)) !important;
+  box-shadow: var(--dsh-cta-shadow) !important;
+  border-radius: 999px !important;
+  corner-shape: round !important;
 }
 
-.drawnix .ttd-dialog-panel-button.drawnix-button:hover {
-  background-color: var(--dsw-brand-blue-hover) !important;
+@media (hover: hover) {
+  .drawnix .ttd-dialog-panel-button.drawnix-button:hover {
+    background-color: var(--dsh-cta-bg-hover, var(--dsh-brand-fill-hover)) !important;
+  }
 }
 
 /* ================================================================
-   9. 节点与文本容器对比度自适应引擎
-   【关键修复：常规节点亮白文字，思维导图根节点白底黑字，消除暗黑下黑字隐形】
+   9. Canvas Node & Arrow Label Adaptive Contrast
    ================================================================ */
 
-/* 画布中常规文本（导图子分支、无底色自由文字）在深色模式下亮白，浅色模式下深黑 */
 .plait-board-container .plait-text-container,
 .plait-text-container,
 .slate-editable-container {
@@ -935,7 +1094,6 @@ body, .drawnix, .plait-board-container {
   caret-color: var(--dsw-canvas-text) !important;
 }
 
-/* 思维导图根节点（白底矩形背景），文字必须为深色保持黑白鲜明对比 */
 .plait-board-container .root .plait-text-container,
 .plait-board-container .mind-node.root .plait-text-container,
 .plait-board-container g.root .plait-text-container,
@@ -946,14 +1104,12 @@ body, .drawnix, .plait-board-container {
   caret-color: var(--dsw-root-text) !important;
 }
 
-/* 几何图形与流程图节点：文字颜色默认自适应当前主题对比度（深色模式亮白，浅色模式深黑），杜绝暗黑下黑字隐形 */
 .plait-board-container [plait-geometry="true"] .plait-text-container,
 .plait-board-container [plait-geometry="true"] .slate-editable-container {
   color: var(--dsw-canvas-text) !important;
   caret-color: var(--dsw-canvas-text) !important;
 }
 
-/* 连线说明文字（arrow-line 标签）：解决 SVG foreignObject 边界硬截断导致最后一个汉字被切半的问题，并采用轻量无缝背景 */
 .plait-board-container [plait-arrow-line="true"] foreignObject {
   overflow: visible !important;
 }
@@ -963,29 +1119,20 @@ body, .drawnix, .plait-board-container {
   width: max-content !important;
   min-width: 100% !important;
   box-sizing: border-box !important;
-  background: var(--dsw-canvas-bg, rgba(24, 24, 28, 0.92)) !important;
-  border: 1px solid var(--dsw-border-subtle, rgba(255, 255, 255, 0.1)) !important;
-  border-radius: 4px !important;
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 92%, transparent) !important;
+  border: 1px solid var(--dsw-border-subtle) !important;
+  border-radius: var(--dsw-radius-xs, 4px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
   padding: 1px 6px !important;
   margin-left: -6px !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25) !important;
-  color: var(--dsw-canvas-text, #f1f5f9) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14) !important;
+  color: var(--dsw-canvas-text) !important;
   white-space: nowrap !important;
   line-height: 1.3 !important;
 }
 
-:root[data-theme="light"] .plait-board-container [plait-arrow-line="true"] .plait-text-container {
-  background: rgba(255, 255, 255, 0.95) !important;
-  border: 1px solid rgba(0, 0, 0, 0.08) !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
-  color: #1e293b !important;
-}
-
-
-
-
 /* ================================================================
-   11. 工作区多文档管理与落盘切换器（左上角一体化胶囊槽位规范）
+   10. Workspace Multi-Document Switcher & Menus (#dsh-doc-switcher)
    ================================================================ */
 
 #dsh-doc-slot {
@@ -996,15 +1143,12 @@ body, .drawnix, .plait-board-container {
   box-sizing: border-box !important;
 }
 
-#dsh-doc-slot:empty {
-  display: none !important;
-}
+#dsh-doc-slot:empty,
 #dsh-doc-slot:empty::before,
 #dsh-doc-slot:empty::after {
   display: none !important;
 }
 
-/* 左右两根超细垂直分割线（16px 高，居中微透明），将文档名优雅包裹在菜单与撤销重做之间 */
 .dsh-doc-switcher::before,
 .dsh-doc-switcher::after,
 #dsh-doc-slot::before,
@@ -1045,31 +1189,33 @@ body, .drawnix, .plait-board-container {
   max-height: 30px !important;
   padding: 0 8px !important;
   background: transparent !important;
-  background-color: transparent !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border: 1px solid transparent !important;
-  border-radius: var(--dsw-radius-sm) !important;
+  border-radius: var(--dsw-radius-sm, 8px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
   box-shadow: none !important;
   color: var(--dsw-text-primary) !important;
-  font-size: 12.5px !important;
+  font-size: var(--dsh-text-sm, 12px) !important;
   font-weight: 500 !important;
   cursor: pointer;
-  transition: all 0.15s ease !important;
+  transition: background-color var(--dsh-dur-hover, 120ms) ease, color var(--dsh-dur-hover, 120ms) ease !important;
   outline: none;
   box-sizing: border-box !important;
 }
 
-.dsh-doc-btn:hover {
-  background-color: var(--dsw-bg-overlay-hover) !important;
-  border-color: transparent !important;
-  color: var(--dsw-text-primary) !important;
+@media (hover: hover) {
+  .dsh-doc-btn:hover {
+    background-color: var(--dsh-toolbar-fill-hover) !important;
+    border-color: transparent !important;
+    color: var(--dsw-text-primary) !important;
+  }
 }
 
 .dsh-doc-btn.open {
   background-color: var(--dsw-brand-blue-dim) !important;
-  color: var(--dsw-brand-blue-hover) !important;
-  border-color: var(--dsw-brand-blue-dim) !important;
+  color: var(--dsw-brand-blue) !important;
+  border-color: transparent !important;
 }
 
 .dsh-doc-icon-wrap {
@@ -1094,7 +1240,7 @@ body, .drawnix, .plait-board-container {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 500;
-  font-size: 12.5px;
+  font-size: var(--dsh-text-sm, 12px);
   color: inherit;
 }
 
@@ -1102,7 +1248,7 @@ body, .drawnix, .plait-board-container {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: var(--dsh-text-xs, 11px);
   color: var(--dsw-text-secondary);
 }
 
@@ -1110,24 +1256,19 @@ body, .drawnix, .plait-board-container {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: #10b981;
+  corner-shape: round;
+  background-color: var(--dsw-alias-state-success-primary);
   flex-shrink: 0;
-  transition: background-color 0.3s ease;
+  transition: background-color var(--dsh-dur-release, 150ms) ease;
 }
 
 .dsh-doc-status-dot.saving {
-  background-color: #f59e0b !important;
-  animation: dsh-pulse 1.2s infinite ease-in-out;
+  background-color: var(--dsw-alias-state-warn-primary) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-warn-primary) 24%, transparent);
 }
 
 .dsh-doc-status-dot.offline {
-  background-color: var(--dsw-text-dim) !important;
-}
-
-@keyframes dsh-pulse {
-  0% { opacity: 0.4; transform: scale(0.9); }
-  50% { opacity: 1; transform: scale(1.2); }
-  100% { opacity: 0.4; transform: scale(0.9); }
+  background-color: var(--dsw-alias-label-caption) !important;
 }
 
 .dsh-doc-chevron {
@@ -1135,7 +1276,7 @@ body, .drawnix, .plait-board-container {
   align-items: center;
   justify-content: center;
   color: var(--dsw-text-secondary);
-  transition: transform 0.2s ease;
+  transition: transform var(--dsh-dur-release, 150ms) ease;
   margin-left: 1px;
 }
 
@@ -1151,26 +1292,41 @@ body, .drawnix, .plait-board-container {
 
 .dsh-doc-dropdown {
   position: fixed !important;
+  isolation: isolate;
   width: 280px !important;
-  background-color: var(--dsw-bg-overlay) !important;
-  backdrop-filter: blur(28px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
-  border: 1px solid var(--dsw-border-elevated) !important;
-  border-radius: var(--dsw-radius-md) !important;
-  box-shadow: var(--dsw-shadow-menu) !important;
-  padding: 6px !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 0 !important;
+  border-radius: var(--dsw-radius-lg, 16px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
+  box-shadow: none !important;
+  padding: 4px !important;
   display: none;
   flex-direction: column;
-  gap: 2px !important;
+  gap: 1px !important;
   overflow: visible !important;
   z-index: 999999 !important;
+}
+
+.dsh-doc-dropdown::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  corner-shape: inherit;
+  background: var(--dsh-menu-surface-fill, var(--dsw-menu-surface-fill)) !important;
+  backdrop-filter: var(--dsh-menu-backdrop-filter, blur(8px) saturate(1.3)) !important;
+  -webkit-backdrop-filter: var(--dsh-menu-backdrop-filter, blur(8px) saturate(1.3)) !important;
+  box-shadow: var(--dsh-glass-shadow) !important;
 }
 
 .dsh-doc-dropdown.open {
   display: flex !important;
 }
 
-/* 窄视口智能响应截断与自适应 */
 @media (max-width: 720px) {
   .dsh-doc-title-text {
     max-width: 75px !important;
@@ -1187,14 +1343,12 @@ body, .drawnix, .plait-board-container {
   }
 }
 
-/* 顶部工作区说明区（去底色黑框，融入菜单流） */
 .dsh-doc-ws-header {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
   padding: 6px 8px 8px 8px !important;
   background: transparent !important;
-  background-color: transparent !important;
   border-bottom: 1px solid var(--dsw-border-subtle) !important;
   border-radius: 0 !important;
   margin-bottom: 4px !important;
@@ -1208,7 +1362,7 @@ body, .drawnix, .plait-board-container {
 }
 
 .dsh-doc-ws-name {
-  font-size: 12.5px !important;
+  font-size: var(--dsh-text-md, 13px) !important;
   font-weight: 600 !important;
   color: var(--dsw-text-primary) !important;
   display: flex !important;
@@ -1222,7 +1376,7 @@ body, .drawnix, .plait-board-container {
 }
 
 .dsh-doc-ws-path {
-  font-size: 11px !important;
+  font-size: var(--dsh-text-xs, 11px) !important;
   color: var(--dsw-text-dim) !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
@@ -1231,27 +1385,32 @@ body, .drawnix, .plait-board-container {
 }
 
 .dsh-doc-refresh-btn {
+  width: var(--dsh-control-sm, 28px) !important;
+  height: var(--dsh-control-sm, 28px) !important;
   background: transparent !important;
   border: none !important;
-  padding: 4px !important;
-  border-radius: 4px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  corner-shape: round !important;
   color: var(--dsw-text-secondary) !important;
   cursor: pointer;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  transition: all 0.15s ease !important;
+  transition: background-color var(--dsh-dur-hover, 120ms) ease, color var(--dsh-dur-hover, 120ms) ease !important;
 }
 
-.dsh-doc-refresh-btn:hover {
-  background-color: var(--dsw-bg-overlay-hover) !important;
-  color: var(--dsw-text-primary) !important;
+@media (hover: hover) {
+  .dsh-doc-refresh-btn:hover {
+    background-color: var(--dsh-toolbar-fill-hover) !important;
+    color: var(--dsw-text-primary) !important;
+  }
 }
 
 .dsh-doc-list {
   display: flex !important;
   flex-direction: column !important;
-  gap: 2px !important;
+  gap: 1px !important;
   max-height: 190px !important;
   overflow-y: auto !important;
   padding-right: 2px !important;
@@ -1260,34 +1419,36 @@ body, .drawnix, .plait-board-container {
 .dsh-doc-list-empty {
   padding: 14px 8px !important;
   text-align: center !important;
-  font-size: 12.5px !important;
+  font-size: var(--dsh-text-sm, 12px) !important;
   color: var(--dsw-text-dim) !important;
 }
 
-/* 画板文件清单单项：对齐 [ ☰ ] 32px 行高与圆角 */
 .dsh-doc-item {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  height: 32px !important;
-  min-height: 32px !important;
+  height: var(--dsh-row-sm, 32px) !important;
+  min-height: var(--dsh-row-sm, 32px) !important;
   padding: 0 8px !important;
-  border-radius: var(--dsw-radius-sm) !important;
+  border-radius: var(--dsw-radius-md, 12px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
   color: var(--dsw-text-primary) !important;
-  font-size: 13px !important;
+  font-size: var(--dsh-text-md, 13px) !important;
   cursor: pointer;
   box-sizing: border-box !important;
-  transition: background-color 0.15s ease, color 0.15s ease !important;
+  transition: background-color var(--dsh-dur-hover, 120ms) ease, color var(--dsh-dur-hover, 120ms) ease !important;
 }
 
-.dsh-doc-item:hover {
-  background-color: var(--dsw-bg-overlay-hover) !important;
-  color: var(--dsw-text-primary) !important;
+@media (hover: hover) {
+  .dsh-doc-item:hover {
+    background-color: var(--dsh-subtle-fill-hover) !important;
+    color: var(--dsw-text-primary) !important;
+  }
 }
 
 .dsh-doc-item.active {
   background-color: var(--dsw-brand-blue-dim) !important;
-  color: var(--dsw-brand-blue-hover) !important;
+  color: var(--dsw-brand-blue) !important;
   font-weight: 500 !important;
 }
 
@@ -1303,7 +1464,7 @@ body, .drawnix, .plait-board-container {
 }
 
 .dsh-doc-item.active .dsh-doc-item-main svg {
-  color: var(--dsw-brand-blue-hover) !important;
+  color: var(--dsw-brand-blue) !important;
 }
 
 .dsh-doc-item-title {
@@ -1320,11 +1481,12 @@ body, .drawnix, .plait-board-container {
 }
 
 .dsh-doc-ws-tag {
-  font-size: 10px !important;
+  font-size: var(--dsh-text-2xs, 10px) !important;
   line-height: 1.3 !important;
-  padding: 1px 5px !important;
-  border-radius: 4px !important;
-  background-color: var(--dsw-bg-overlay-hover) !important;
+  padding: 1px 6px !important;
+  border-radius: 999px !important;
+  corner-shape: round !important;
+  background-color: var(--dsh-subtle-fill) !important;
   border: 1px solid var(--dsw-border-subtle) !important;
   color: var(--dsw-text-dim) !important;
   max-width: 90px !important;
@@ -1335,60 +1497,62 @@ body, .drawnix, .plait-board-container {
 }
 
 .dsh-doc-item.active .dsh-doc-ws-tag {
-  border-color: var(--dsw-brand-blue-dim) !important;
-  color: var(--dsw-brand-blue-hover) !important;
+  border-color: transparent !important;
+  color: var(--dsw-brand-blue) !important;
   opacity: 0.9 !important;
 }
 
 .dsh-doc-item-check {
-  font-size: 13px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   color: var(--dsw-brand-blue) !important;
-  font-weight: 600 !important;
 }
 
 .dsh-doc-divider {
   border: none !important;
   border-top: 1px solid var(--dsw-border-subtle) !important;
-  margin: 4px 0 !important;
+  margin: 4px 8px !important;
 }
 
 .dsh-doc-actions {
   display: flex !important;
   flex-direction: column !important;
-  gap: 2px !important;
+  gap: 1px !important;
 }
 
-/* 操作项：对齐 [ ☰ ] 32px 行高与图标色彩 */
 .dsh-doc-action-opt {
   display: flex !important;
   align-items: center !important;
   gap: 8px !important;
-  height: 32px !important;
-  min-height: 32px !important;
+  height: var(--dsh-row-sm, 32px) !important;
+  min-height: var(--dsh-row-sm, 32px) !important;
   padding: 0 8px !important;
-  border-radius: var(--dsw-radius-sm) !important;
+  border-radius: var(--dsw-radius-md, 12px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
   color: var(--dsw-text-primary) !important;
-  font-size: 13px !important;
+  font-size: var(--dsh-text-md, 13px) !important;
   cursor: pointer;
   box-sizing: border-box !important;
-  transition: background-color 0.15s ease, color 0.15s ease !important;
+  transition: background-color var(--dsh-dur-hover, 120ms) ease, color var(--dsh-dur-hover, 120ms) ease !important;
 }
 
 .dsh-doc-action-opt svg {
   color: var(--dsw-text-secondary) !important;
-  transition: color 0.15s ease !important;
+  transition: color var(--dsh-dur-hover, 120ms) ease !important;
 }
 
-.dsh-doc-action-opt:hover {
-  background-color: var(--dsw-bg-overlay-hover) !important;
-  color: var(--dsw-text-primary) !important;
+@media (hover: hover) {
+  .dsh-doc-action-opt:hover {
+    background-color: var(--dsh-subtle-fill-hover) !important;
+    color: var(--dsw-text-primary) !important;
+  }
+
+  .dsh-doc-action-opt:hover svg {
+    color: var(--dsw-text-primary) !important;
+  }
 }
 
-.dsh-doc-action-opt:hover svg {
-  color: var(--dsw-text-primary) !important;
-}
-
-/* 具有二级子菜单的父级操作项 */
 .dsh-has-submenu {
   position: relative !important;
   user-select: none !important;
@@ -1398,7 +1562,7 @@ body, .drawnix, .plait-board-container {
   margin-left: auto !important;
   color: var(--dsw-text-dim) !important;
   opacity: 0.85 !important;
-  transition: color 0.15s ease !important;
+  transition: color var(--dsh-dur-hover, 120ms) ease !important;
   flex-shrink: 0 !important;
   display: inline-flex !important;
   align-items: center !important;
@@ -1408,99 +1572,105 @@ body, .drawnix, .plait-board-container {
   transform: none !important;
 }
 
-.dsh-has-submenu:hover .dsh-submenu-arrow,
 .dsh-has-submenu.dsh-submenu-active .dsh-submenu-arrow {
   color: var(--dsw-text-secondary) !important;
   opacity: 1 !important;
   transform: none !important;
 }
 
-/* 二级级联子菜单面板（与一级菜单完全一致的高质量独立毛玻璃） */
+@media (hover: hover) {
+  .dsh-has-submenu:hover .dsh-submenu-arrow {
+    color: var(--dsw-text-secondary) !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
 .dsh-doc-submenu {
   position: fixed !important;
+  isolation: isolate;
   width: 228px !important;
-  background-color: var(--dsw-bg-overlay) !important;
-  backdrop-filter: blur(28px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
-  border: 1px solid var(--dsw-border-elevated) !important;
-  border-radius: var(--dsw-radius-md) !important;
-  box-shadow: var(--dsw-shadow-menu) !important;
-  padding: 6px !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 0 !important;
+  border-radius: var(--dsw-radius-lg, 16px) !important;
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
+  box-shadow: none !important;
+  padding: 4px !important;
   display: none;
   flex-direction: column !important;
-  gap: 2px !important;
+  gap: 1px !important;
   z-index: 9999999 !important;
   cursor: default !important;
   overflow: visible !important;
 }
 
-.dsh-doc-submenu.open {
-  display: flex !important;
+.dsh-doc-submenu::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  corner-shape: inherit;
+  background: var(--dsh-menu-surface-fill, var(--dsw-menu-surface-fill)) !important;
+  backdrop-filter: var(--dsh-menu-backdrop-filter, blur(8px) saturate(1.3)) !important;
+  -webkit-backdrop-filter: var(--dsh-menu-backdrop-filter, blur(8px) saturate(1.3)) !important;
+  box-shadow: var(--dsh-glass-shadow) !important;
 }
 
-/* 悬停展开状态控制 */
-.dsh-has-submenu:hover > .dsh-doc-submenu,
 .dsh-has-submenu.dsh-submenu-active > .dsh-doc-submenu,
 .dsh-doc-submenu.open {
   display: flex !important;
 }
 
-/* 危险破坏性操作选项（删除当前画板） */
-.dsh-doc-action-opt.dsh-opt-danger {
-  color: #ff6b6b !important;
+@media (hover: hover) {
+  .dsh-has-submenu:hover > .dsh-doc-submenu {
+    display: flex !important;
+  }
 }
 
+.dsh-doc-action-opt.dsh-opt-danger,
 .dsh-doc-action-opt.dsh-opt-danger svg {
-  color: #ff6b6b !important;
+  color: var(--dsw-alias-state-error-primary) !important;
 }
 
-.dsh-doc-action-opt.dsh-opt-danger:hover {
-  background-color: rgba(255, 107, 107, 0.15) !important;
-  color: #ff8787 !important;
-}
-
-.dsh-doc-action-opt.dsh-opt-danger:hover svg {
-  color: #ff8787 !important;
-}
-
-/* 警告操作选项（清空画布） */
-.dsh-doc-action-opt.dsh-opt-warning {
-  color: #fcc419 !important;
-}
-
+.dsh-doc-action-opt.dsh-opt-warning,
 .dsh-doc-action-opt.dsh-opt-warning svg {
-  color: #fcc419 !important;
+  color: var(--dsw-alias-state-warn-label, var(--dsw-alias-state-warn-primary)) !important;
 }
 
-.dsh-doc-action-opt.dsh-opt-warning:hover {
-  background-color: rgba(252, 196, 25, 0.14) !important;
-  color: #ffd43b !important;
+@media (hover: hover) {
+  .dsh-doc-action-opt.dsh-opt-danger:hover {
+    background-color: var(--dsw-alias-interactive-bg-hover-danger) !important;
+    color: var(--dsw-alias-state-error-primary) !important;
+  }
+
+  .dsh-doc-action-opt.dsh-opt-danger:hover svg {
+    color: var(--dsw-alias-state-error-primary) !important;
+  }
+
+  .dsh-doc-action-opt.dsh-opt-warning:hover {
+    background-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent) !important;
+    color: var(--dsw-alias-state-warn-label, var(--dsw-alias-state-warn-primary)) !important;
+  }
+
+  .dsh-doc-action-opt.dsh-opt-warning:hover svg {
+    color: var(--dsw-alias-state-warn-label, var(--dsw-alias-state-warn-primary)) !important;
+  }
 }
 
-.dsh-doc-action-opt.dsh-opt-warning:hover svg {
-  color: #ffd43b !important;
-}
+/* ================================================================
+   11. Inner Modal Dialogs (Create / Copy / Rename / Delete / Clear)
+       Aligned to @kewen/dsh-ui Modal: zero-blur mask + solid floating card + 28px capsule actions
+   ================================================================ */
 
-/* 浅色主题下的高可读性颜色适配 */
-:root[data-theme="light"] .dsh-doc-action-opt.dsh-opt-danger {
-  color: #e03131 !important;
-}
-:root[data-theme="light"] .dsh-doc-action-opt.dsh-opt-danger svg {
-  color: #e03131 !important;
-}
-:root[data-theme="light"] .dsh-doc-action-opt.dsh-opt-warning {
-  color: #d97706 !important;
-}
-:root[data-theme="light"] .dsh-doc-action-opt.dsh-opt-warning svg {
-  color: #d97706 !important;
-}
-
-/* Modal Dialog */
 .dsh-modal-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(4px);
+  background-color: var(--dsw-alias-bg-mask-1);
+  backdrop-filter: none;
   z-index: 10000;
   display: none;
   align-items: center;
@@ -1514,17 +1684,17 @@ body, .drawnix, .plait-board-container {
 
 .dsh-modal-card {
   width: 100%;
-  max-width: 320px;
-  background-color: var(--dsw-bg-overlay);
-  backdrop-filter: blur(32px) saturate(180%);
-  border: 1px solid var(--dsw-border-elevated);
-  border-radius: var(--dsw-radius-lg);
-  box-shadow: var(--dsw-shadow-menu);
+  max-width: 340px;
+  background-color: var(--dsh-surface-floating, var(--dsw-alias-bg-layer-2));
+  border: 0;
+  border-radius: var(--dsw-radius-lg, 16px);
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round));
+  box-shadow: var(--dsw-elevation-prominent);
   padding: 18px;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  animation: dsh-modal-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: dsh-modal-in var(--dsh-dur-pop, 150ms) var(--dsh-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 @keyframes dsh-modal-in {
@@ -1533,10 +1703,35 @@ body, .drawnix, .plait-board-container {
 }
 
 .dsh-modal-title {
-  font-size: 14px;
+  font-size: var(--dsh-text-lg, 14px);
   font-weight: 600;
   color: var(--dsw-text-primary);
   margin: 0;
+}
+
+.dsh-modal-title--danger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.dsh-modal-title--warning {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dsw-alias-state-warn-label, var(--dsw-alias-state-warn-primary));
+}
+
+.dsh-modal-desc {
+  font-size: var(--dsh-text-md, 13px);
+  color: var(--dsw-text-secondary);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.dsh-modal-desc-strong {
+  color: var(--dsw-text-primary);
 }
 
 .dsh-modal-input-wrap {
@@ -1548,30 +1743,38 @@ body, .drawnix, .plait-board-container {
 
 .dsh-modal-input {
   width: 100%;
+  height: var(--dsh-control-md, 36px);
   box-sizing: border-box;
-  padding: 8px 75px 8px 12px;
-  background-color: var(--dsw-bg-base);
-  border: 1px solid var(--dsw-border-elevated);
-  border-radius: var(--dsw-radius-sm);
+  padding: 0 76px 0 14px;
+  background-color: var(--dsh-surface-sunken);
+  border: 1px solid var(--dsw-border-subtle);
+  border-radius: 999px;
+  corner-shape: round;
   color: var(--dsw-text-primary);
-  font-size: 13px;
+  font-size: var(--dsh-text-md, 13px);
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color var(--dsh-dur-hover, 120ms) ease, box-shadow var(--dsh-dur-hover, 120ms) ease;
+}
+
+@media (pointer: coarse) {
+  .dsh-modal-input {
+    font-size: 16px;
+  }
 }
 
 .dsh-modal-suffix {
   position: absolute;
-  right: 12px;
-  font-size: 12px;
+  right: 14px;
+  font-size: var(--dsh-text-sm, 12px);
   color: var(--dsw-text-dim);
   font-weight: 500;
   pointer-events: none;
   user-select: none;
-  font-family: monospace;
+  font-family: var(--ds-font-family-code, monospace);
 }
 
 .dsh-modal-input:focus {
-  border-color: var(--dsw-brand-blue);
+  border-color: var(--dsh-focus-ring-color, var(--dsw-alias-state-business-primary));
   box-shadow: 0 0 0 2px var(--dsw-brand-blue-dim);
 }
 
@@ -1579,7 +1782,7 @@ body, .drawnix, .plait-board-container {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--dsh-text-sm, 12px);
   color: var(--dsw-text-secondary);
 }
 
@@ -1599,49 +1802,60 @@ body, .drawnix, .plait-board-container {
 }
 
 .dsh-btn {
-  padding: 6px 14px;
-  font-size: 12.5px;
-  border-radius: var(--dsw-radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--dsh-control-sm, 28px);
+  padding: 0 12px;
+  font-size: var(--dsh-text-sm, 12px);
+  font-weight: 500;
+  border-radius: 999px;
+  corner-shape: round;
   cursor: pointer;
-  border: none;
-  transition: all 0.15s ease;
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  transition: background-color var(--dsh-dur-hover, 120ms) ease, transform var(--dsh-dur-press, 60ms) ease;
+}
+
+.dsh-btn:active {
+  transform: scale(0.98);
 }
 
 .dsh-btn-secondary {
-  background-color: var(--dsw-bg-overlay-hover);
+  background-color: var(--dsh-toolbar-fill);
   color: var(--dsw-text-primary);
 }
 
-.dsh-btn-secondary:hover {
-  background-color: rgba(0, 0, 0, 0.1);
-}
-
 .dsh-btn-primary {
-  background-color: var(--dsw-brand-blue);
-  color: #ffffff;
-  font-weight: 500;
-}
-
-.dsh-btn-primary:hover {
-  background-color: var(--dsw-brand-blue-hover);
+  background-color: var(--dsh-cta-bg, var(--dsh-brand-fill));
+  color: var(--dsh-cta-fg, var(--dsw-alias-label-primary-foreground));
+  box-shadow: var(--dsh-cta-shadow);
 }
 
 .dsh-btn-danger {
-  background-color: #e03131 !important;
-  color: #ffffff !important;
-  font-weight: 500 !important;
-}
-
-.dsh-btn-danger:hover {
-  background-color: #c92a2a !important;
+  background-color: var(--dsh-danger-solid-bg) !important;
+  color: var(--dsh-solid-on-color, var(--dsw-alias-label-primary-foreground)) !important;
 }
 
 .dsh-btn-warning {
-  background-color: #d97706 !important;
-  color: #ffffff !important;
-  font-weight: 500 !important;
+  background-color: var(--dsw-alias-state-warn-primary) !important;
+  color: var(--dsw-alias-label-primary-foreground) !important;
 }
 
-.dsh-btn-warning:hover {
-  background-color: #b45309 !important;
+@media (hover: hover) {
+  .dsh-btn-secondary:hover {
+    background-color: var(--dsh-toolbar-fill-hover);
+  }
+
+  .dsh-btn-primary:hover {
+    background-color: var(--dsh-cta-bg-hover, var(--dsh-brand-fill-hover));
+  }
+
+  .dsh-btn-danger:hover {
+    background-color: var(--dsh-danger-solid-hover) !important;
+  }
+
+  .dsh-btn-warning:hover {
+    background-color: color-mix(in oklab, var(--dsw-alias-state-warn-primary) 88%, var(--dsw-alias-label-primary)) !important;
+  }
 }
