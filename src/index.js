@@ -627,7 +627,17 @@ export function apply(ctx) {
                 sendJson(res, 403, { error: '无权在此目录创建文件' })
                 return
               }
-              filename = sanitizeFilename(filename) || '白板.drawnix'
+              const rawFilename = typeof filename === 'string' ? filename.trim() : ''
+              if (rawFilename) {
+                const safeName = sanitizeFilename(rawFilename)
+                if (!safeName) {
+                  sendJson(res, 400, { error: '非法文件名（不能包含 < > & " \' 或控制字符）' })
+                  return
+                }
+                filename = safeName
+              } else {
+                filename = '白板.drawnix'
+              }
               const lowerFilename = filename.toLowerCase()
               if (!lowerFilename.endsWith('.drawnix') && !lowerFilename.endsWith('.drawnix.json')) {
                 filename += '.drawnix'

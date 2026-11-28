@@ -405,6 +405,21 @@ test('dist-web/index.html inline scripts parse cleanly, remove blocking <head> i
 
   // 3b. Switching to a different file with IDENTICAL children (e.g. duplicated board) MUST remount to clear undo stack,
   //     and switching back to xssPath cleanly works!
+  //     Also verify #dsh-doc-switcher re-attaches to the NEW live #dsh-doc-slot after React detaches the old slot
+  //     (regression for board picker disappearing after creating/switching whiteboards).
+  const initialSlot = elementsById.get('dsh-doc-slot')
+  const switcherEl = elementsById.get('dsh-doc-switcher')
+  assert.equal(switcherEl.parentNode, initialSlot)
+
+  const remountedSlot = makeElem('div', 'dsh-doc-slot')
+  elementsById.set('dsh-doc-slot', remountedSlot)
+  // switcherEl is still parked inside detached initialSlot (whose .id is still 'dsh-doc-slot')
+  assert.equal(switcherEl.parentNode, initialSlot)
+  assert.equal(switcherEl.parentNode.id, 'dsh-doc-slot')
+  sandboxWindow.__dshMountDocSwitcher()
+  assert.equal(switcherEl.parentNode, remountedSlot, 'Switcher must move into the new live #dsh-doc-slot after board remount')
+  assert.equal(remountedSlot.children.includes(switcherEl), true)
+
   const copyPath = '/Users/test/.dsh/whiteboards/copy.drawnix'
   for (const fn of winListeners.message || []) {
     fn({ source: sandboxWindow.parent, data: { type: 'DSH_OPEN_WHITEBOARD_FILE', path: copyPath, seq: 2 } })
@@ -451,8 +466,14 @@ test('dist-web/index.html inline scripts parse cleanly, remove blocking <head> i
   assert.equal(deletedFragments.length, 1)
   assert.deepEqual(deletedFragments[0], [{ id: 'fresh-disk-node' }])
 
-  // 8. Verify headScript syncBoardTheme keeps __dshIsHostSyncingTheme=true across Plait's microtask onChange!
+  // 8. Verify headScript always follows host theme (clears stale manual override), bundle omits dshThemeItem from menu,
+  //    and syncBoardTheme keeps __dshIsHostSyncingTheme=true across Plait's microtask onChange!
+  const bundleJs = readFileSync(resolve(here, '../dist-web/assets/index-BaGinv3h.js'), 'utf8')
+  assert.equal(bundleJs.includes('children:[(0,V.jsx)(dshThemeItem,{}),'), false)
+  assert.equal(headScript.includes('__setThemeMode'), false)
+
   let flagDuringPlaitMicrotask = null
+  storage.set('dsh_drawnix_theme_mode', 'dark')
   const headWindow = {
     location: { search: '?theme=light', origin: 'http://127.0.0.1:4321' },
     localStorage: sandboxWindow.localStorage,
@@ -483,11 +504,179 @@ test('dist-web/index.html inline scripts parse cleanly, remove blocking <head> i
     Promise,
     console,
   })
+  assert.equal(headWindow.__dshComputeEffectiveTheme(), 'light')
+  assert.equal(storage.has('dsh_drawnix_theme_mode'), false)
   headWindow.__dshSyncBoardTheme('dark')
   await Promise.resolve()
   await Promise.resolve()
   assert.equal(flagDuringPlaitMicrotask, true)
   assert.equal(headWindow.__dshIsHostSyncingTheme, false)
+})
+
+test('dist-web/index.html guards modal double-submit and recovers cleanly from stale cached 404 on startup', async () => {
+  const html = readFileSync(htmlPath, 'utf8')
+  const [, bodyScript] = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1])
+
+  function makeElem(tag, id = '') {
+    const listeners = {}
+    const classes = new Set()
+    const el = {
+      tagName: String(tag).toUpperCase(),
+      id,
+      className: '',
+      title: '',
+      value: '',
+      disabled: false,
+      style: {},
+      dataset: {},
+      parentNode: null,
+      children: [],
+      nextElementSibling: null,
+      classList: {
+        add: (...cs) => cs.forEach((c) => classes.add(c)),
+        remove: (...cs) => cs.forEach((c) => classes.delete(c)),
+        contains: (c) => classes.has(c),
+        toggle: (c) => (classes.has(c) ? classes.delete(c) : classes.add(c)),
+      },
+      appendChild(child) {
+        if (child.tagName === '#FRAGMENT') {
+          for (const c of child.children) el.appendChild(c)
+          child.children = []
+          return child
+        }
+        child.parentNode = el
+        el.children.push(child)
+        return child
+      },
+      addEventListener(type, fn) { ;(listeners[type] ||= []).push(fn) },
+      dispatch(type, evt = {}) {
+        for (const fn of listeners[type] || []) fn({ stopPropagation() {}, preventDefault() {}, ...evt })
+      },
+      getBoundingClientRect: () => ({ top: 10, bottom: 30, left: 10, right: 90 }),
+      focus() {},
+      select() {},
+      click() {},
+    }
+    let textVal = ''
+    Object.defineProperty(el, 'textContent', {
+      get: () => textVal,
+      set: (v) => { textVal = String(v); el.children = [] },
+    })
+    return el
+  }
+
+  const elementsById = new Map()
+  for (const id of [
+    'root', 'dsh-doc-switcher', 'dsh-doc-btn', 'dsh-doc-dropdown', 'dsh-doc-title',
+    'dsh-doc-dot', 'dsh-doc-list', 'dsh-ws-title', 'dsh-ws-path', 'dsh-doc-refresh',
+    'dsh-act-new', 'dsh-act-saveas', 'dsh-act-export', 'dsh-act-import', 'dsh-file-input',
+    'dsh-modal-backdrop', 'dsh-modal-title', 'dsh-modal-input', 'dsh-modal-options',
+    'dsh-modal-cancel', 'dsh-modal-confirm', 'dsh-act-rename', 'dsh-act-rename-text',
+    'dsh-act-more', 'dsh-submenu-more', 'dsh-act-export-png', 'dsh-act-export-svg',
+    'dsh-act-clear', 'dsh-clear-modal-backdrop', 'dsh-clear-modal-cancel', 'dsh-clear-modal-confirm',
+    'dsh-act-delete', 'dsh-delete-modal-backdrop', 'dsh-delete-target-name',
+    'dsh-delete-modal-cancel', 'dsh-delete-modal-confirm', 'dsh-doc-slot',
+  ]) elementsById.set(id, makeElem('div', id))
+
+  const livePath = '/Users/test/.dsh/whiteboards/live.drawnix'
+  const deletedPath = '/Users/test/.dsh/whiteboards/deleted.drawnix'
+  const createdPath = '/Users/test/.dsh/whiteboards/newboard.drawnix'
+  let createCalls = 0
+  let resolveCreateFetch = null
+  const storage = new Map([['dsh_drawnix_tab_tab-beta', deletedPath]])
+  const winListeners = {}
+  const sandboxWindow = {
+    location: { search: '?theme=dark&tabId=tab-beta', origin: 'http://127.0.0.1:4321' },
+    innerWidth: 1200,
+    innerHeight: 800,
+    localStorage: {
+      getItem: (k) => (storage.has(k) ? storage.get(k) : null),
+      setItem: (k, v) => storage.set(k, String(v)),
+      removeItem: (k) => storage.delete(k),
+    },
+    addEventListener(type, fn) { ;(winListeners[type] ||= []).push(fn) },
+    postMessage() {},
+    parent: { postMessage() {} },
+    __dshComputeEffectiveTheme: () => 'dark',
+    __dshSyncBoardTheme: () => {},
+  }
+
+  vm.runInNewContext(bodyScript, {
+    window: sandboxWindow,
+    localStorage: sandboxWindow.localStorage,
+    URLSearchParams,
+    MutationObserver: class { observe() {} disconnect() {} },
+    document: {
+      readyState: 'complete',
+      body: makeElem('body'),
+      documentElement: { getAttribute: () => 'dark' },
+      getElementById: (id) => elementsById.get(id) || null,
+      getElementsByName: () => [],
+      querySelector: () => null,
+      createElement: (tag) => makeElem(tag),
+      createDocumentFragment: () => makeElem('#FRAGMENT'),
+      addEventListener() {},
+    },
+    fetch(url) {
+      if (url === '/drawnix/api/workspace') {
+        return Promise.resolve({ ok: true, json: async () => ({ current: { title: '我的白板库', displayPath: '~/.dsh/whiteboards', path: '/Users/test/.dsh/whiteboards' } }) })
+      }
+      if (url === '/drawnix/api/files') {
+        return Promise.resolve({ ok: true, json: async () => ({ files: [{ name: 'live.drawnix', path: livePath, relativePath: 'live.drawnix' }] }) })
+      }
+      if (url.startsWith('/drawnix/api/file?')) {
+        const reqPath = new URL(url, 'http://x').searchParams.get('path')
+        if (reqPath === deletedPath) {
+          return Promise.resolve({ ok: false, status: 404, json: async () => ({ error: 'File not found' }) })
+        }
+        return Promise.resolve({ ok: true, json: async () => ({ name: reqPath.split('/').pop(), path: reqPath, mtime: 1000, content: { children: [] } }) })
+      }
+      if (url === '/drawnix/api/create') {
+        createCalls += 1
+        return new Promise((r) => {
+          resolveCreateFetch = () => r({ ok: true, status: 200, json: async () => ({ success: true, path: createdPath, name: 'newboard.drawnix', mtime: 2000 }) })
+        })
+      }
+      throw new Error(`Unexpected fetch: ${url}`)
+    },
+    alert() { throw new Error('Unexpected alert during test') },
+    setTimeout,
+    clearTimeout,
+    setInterval: () => 1,
+    clearInterval: () => {},
+    console,
+    Promise,
+    Object,
+    Array,
+    JSON,
+    String,
+    Number,
+    Boolean,
+    Error,
+    isFinite,
+    encodeURIComponent,
+    decodeURIComponent,
+  })
+
+  // 1. Stale cached path returning 404 on startup falls back cleanly to live.drawnix (not stuck at 加载失败)
+  for (const fn of winListeners.message || []) {
+    fn({ source: sandboxWindow.parent, data: { type: 'DSH_OPEN_WHITEBOARD_FILE', path: deletedPath, fromCache: true, seq: 1 } })
+  }
+  await new Promise((r) => setTimeout(r, 80))
+  assert.equal(elementsById.get('dsh-doc-title').textContent, 'live.drawnix')
+  assert.equal(storage.get('dsh_drawnix_tab_tab-beta'), livePath)
+
+  // 2. Rapid double-click on modal confirm sends only ONE /drawnix/api/create request
+  elementsById.get('dsh-act-new').dispatch('click')
+  elementsById.get('dsh-modal-input').value = 'newboard'
+  elementsById.get('dsh-modal-confirm').dispatch('click')
+  elementsById.get('dsh-modal-confirm').dispatch('click')
+  assert.equal(createCalls, 1)
+  assert.equal(elementsById.get('dsh-modal-confirm').disabled, true)
+  resolveCreateFetch()
+  await new Promise((r) => setTimeout(r, 50))
+  assert.equal(elementsById.get('dsh-modal-confirm').disabled, false)
+  assert.equal(elementsById.get('dsh-doc-title').textContent, 'newboard.drawnix')
 })
 
 test('Bundled lib/client.js inlines @kewen/dsh-ui with zero external refs, links dsh-ui.css before dsh-design-system.css, and disposes styles idempotently', () => {
@@ -567,10 +756,13 @@ test('Bundled lib/client.js inlines @kewen/dsh-ui with zero external refs, links
       true,
       'Expected plugin style tag for @kewen/dsh-whiteboard-plus',
     )
+    const expectedDshUiVersion = JSON.parse(
+      readFileSync(resolve(here, '../../packages/dsh-ui/package.json'), 'utf8'),
+    ).version
     assert.equal(
-      headChildren.some((n) => n.getAttribute('data-dsh-ui') === 'tokens' && n.getAttribute('data-ver') === '0.2.8'),
+      headChildren.some((n) => n.getAttribute('data-dsh-ui') === 'tokens' && n.getAttribute('data-ver') === expectedDshUiVersion),
       true,
-      'Expected shared @kewen/dsh-ui v0.2.8 style blocks',
+      `Expected shared @kewen/dsh-ui v${expectedDshUiVersion} style blocks`,
     )
 
     // Dispose twice to verify full idempotency

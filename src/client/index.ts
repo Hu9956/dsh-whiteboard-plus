@@ -881,10 +881,10 @@ export function DrawnixPane(props: { useTabInfo?: () => any }) {
   const navWorkspaceRef = useRef(navWorkspace)
   navWorkspaceRef.current = navWorkspace
   const prevNavRevisionRef = useRef(navRevision)
-  const targetSpecRef = useRef<{ path: string; workspace?: string; reload?: boolean } | null>(
-    targetPath ? { path: targetPath, workspace } : null,
+  const targetSpecRef = useRef<{ path: string; workspace?: string; reload?: boolean; fromCache?: boolean } | null>(
+    targetPath ? { path: targetPath, workspace, fromCache: !navPath } : null,
   )
-  targetSpecRef.current = targetPath ? { path: targetPath, workspace } : null
+  targetSpecRef.current = targetPath ? { path: targetPath, workspace, fromCache: !navPath } : null
 
   const [iframeBaseSrc] = useState(() => {
     const initTheme = getHostTheme()
@@ -892,7 +892,7 @@ export function DrawnixPane(props: { useTabInfo?: () => any }) {
   })
   const iframeSrc = reloadNonce > 0 ? `${iframeBaseSrc}&retry=${reloadNonce}` : iframeBaseSrc
   const iframeReadyRef = useRef(false)
-  const pendingSpecRef = useRef<{ path: string; workspace?: string; reload?: boolean } | null>(null)
+  const pendingSpecRef = useRef<{ path: string; workspace?: string; reload?: boolean; fromCache?: boolean } | null>(null)
   const dispatchSeqRef = useRef(0)
 
   const syncThemeToIframe = (forcedTheme?: 'dark' | 'light') => {
@@ -912,9 +912,9 @@ export function DrawnixPane(props: { useTabInfo?: () => any }) {
     } catch {}
   }
 
-  const dispatchFileToIframe = (path: string, ws?: string, reload = false) => {
+  const dispatchFileToIframe = (path: string, ws?: string, reload = false, fromCache = false) => {
     const seq = ++dispatchSeqRef.current
-    pendingSpecRef.current = { path, workspace: ws, reload }
+    pendingSpecRef.current = { path, workspace: ws, reload, fromCache }
     try {
       const iframe = iframeRef.current
       if (iframe && iframe.contentWindow && iframeReadyRef.current) {
@@ -924,6 +924,7 @@ export function DrawnixPane(props: { useTabInfo?: () => any }) {
           ...(ws ? { workspace: ws } : {}),
           force: true,
           reload,
+          fromCache,
           seq,
         }
         iframe.contentWindow.postMessage(msg, getTargetOrigin())
@@ -944,12 +945,13 @@ export function DrawnixPane(props: { useTabInfo?: () => any }) {
         const pending = pendingSpecRef.current || targetSpecRef.current
         if (pending && pending.path) {
           pendingSpecRef.current = null
-          dispatchFileToIframe(pending.path, pending.workspace, Boolean(pending.reload))
+          dispatchFileToIframe(pending.path, pending.workspace, Boolean(pending.reload), Boolean(pending.fromCache))
         }
       } else if (event.data && event.data.type === 'DSH_WHITEBOARD_ACTIVE_FILE_CHANGED') {
+        const nextPath = typeof event.data.path === 'string' && event.data.path ? event.data.path : null
+        const nextWs = nextPath && nextPath === navPathRef.current ? navWorkspaceRef.current : undefined
+        targetSpecRef.current = nextPath ? { path: nextPath, workspace: nextWs, fromCache: false } : null
         if (tabId) {
-          const nextPath = typeof event.data.path === 'string' && event.data.path ? event.data.path : null
-          const nextWs = nextPath && nextPath === navPathRef.current ? navWorkspaceRef.current : undefined
           lastDispatchedKeyRef.current = nextPath ? `${nextPath}::${nextWs || ''}::${navRevisionRef.current}` : null
           setTabActivePath(tabId, nextPath, navRevisionRef.current)
         }
@@ -1031,8 +1033,8 @@ export function DrawnixPane(props: { useTabInfo?: () => any }) {
     if (lastDispatchedKeyRef.current === dispatchKey) return
 
     lastDispatchedKeyRef.current = dispatchKey
-    dispatchFileToIframe(targetPath, workspace, navRevChanged)
-  }, [targetPath, workspace, tabId, navRevision])
+    dispatchFileToIframe(targetPath, workspace, navRevChanged, !navPath)
+  }, [targetPath, workspace, tabId, navRevision, navPath])
 
   useEffect(() => {
     const syncThisPane = (forcedTheme?: 'dark' | 'light') => {

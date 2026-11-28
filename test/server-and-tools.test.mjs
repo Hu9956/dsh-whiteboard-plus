@@ -188,10 +188,13 @@ test('HTTP routes validate payloads, enforce 413 cap, handle workspace=library/a
     const fileAll = await h.request('GET', `/drawnix/api/file?path=${encodeURIComponent('arch.drawnix')}&workspace=all`)
     assert.equal(fileAll.statusCode, 200)
 
-    // 3. Invalid JSON / primitive / array / non-object content -> 400
+    // 3. Invalid JSON / primitive / array / non-object content / illegal filename -> 400
     assert.equal((await h.request('POST', '/drawnix/api/save', { body: '{bad json' })).statusCode, 400)
     assert.equal((await h.request('POST', '/drawnix/api/save', { body: '["array"]' })).statusCode, 400)
     assert.equal((await h.request('POST', '/drawnix/api/create', { body: { filename: 'x', content: 'not-an-object' } })).statusCode, 400)
+    const badCreateRes = await h.request('POST', '/drawnix/api/create', { body: { workspace: 'library', filename: 'A&B.drawnix' } })
+    assert.equal(badCreateRes.statusCode, 400)
+    assert.equal(existsSync(join(wbDir, '白板.drawnix')), false)
 
     // 4. Oversized body on /api/rename (> 64 KiB) -> 413 + destroys stream
     const bigChunk = Buffer.alloc(80 * 1024, 0x61)
