@@ -1,6 +1,6 @@
 {
   "name": "@kewen/dsh-whiteboard-plus",
-  "version": "0.2.27",
+  "version": "0.2.28",
   "private": true,
   "description": "DSH 白板 Plus：基于无限画布的思维导图、架构图设计与 AI 绘图协同工作台。",
   "icon": "./icon.svg",
@@ -13,6 +13,10 @@
     "./icon": "./icon.svg"
   },
   "dsh": {
+    "meta": {
+      "title": "【应用】白板",
+      "description": "无限画布思维导图、架构图设计与 AI 协同绘图工作台。"
+    },
     "bundle": {
       "patch": "./cordis.patch.yml"
     },
