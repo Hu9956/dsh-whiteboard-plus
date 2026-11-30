@@ -250,15 +250,32 @@ body {
   --dsh-accent-on-color: var(--dsw-alias-label-primary-foreground);
   --dsh-danger-solid-bg: var(--dsw-alias-state-error-primary);
   --dsh-danger-solid-hover: color-mix(in oklab, var(--dsh-danger-solid-bg) 88%, var(--dsw-alias-label-primary-foreground));
-  --dsh-toast-bg: var(--dsh-brand-fill);
-  --dsh-toast-fg: var(--dsw-alias-label-primary-foreground);
-  --dsh-toast-focus-ring: color-mix(in oklab, var(--dsw-alias-state-business-primary) 68%, var(--dsh-toast-fg));
-  --dsh-toast-shadow: inset 0 .5px 0 rgb(255 255 255 / .12), 0 8px 24px -4px rgb(0 0 0 / .22), 0 2px 6px 0 rgb(0 0 0 / .12);
-  --dsh-toast-btn-bg: color-mix(in srgb, var(--dsh-toast-fg) 14%, transparent);
-  --dsh-toast-btn-hover: color-mix(in srgb, var(--dsh-toast-fg) 22%, transparent);
-  --dsh-toast-ok: var(--dsw-alias-state-success-primary);
-  --dsh-toast-warn: color-mix(in oklab, var(--dsw-alias-state-warn-primary) 85%, var(--dsh-toast-fg));
-  --dsh-toast-err: color-mix(in oklab, var(--dsw-alias-state-error-primary) 74%, var(--dsh-toast-fg));
+  --dsh-toast-bg: var(--dsh-surface-floating, var(--dsw-alias-bg-layer-2));
+  --dsh-toast-fg: var(--dsw-alias-label-primary);
+  --dsh-toast-focus-ring: var(--dsh-focus-ring-color);
+  --dsh-toast-shadow: inset 0 .5px 0 rgb(255 255 255 / .95), 0 0 0 .5px rgb(0 0 0 / .08), 0 12px 30px -6px rgb(0 0 0 / .14), 0 3px 8px -2px rgb(0 0 0 / .06);
+  --dsh-toast-btn-bg: var(--dsh-toolbar-fill);
+  --dsh-toast-btn-hover: var(--dsh-toolbar-fill-hover);
+  --dsh-toast-ok: var(--dsh-state-ok-text, var(--dsw-alias-state-success-primary));
+  --dsh-toast-warn: var(--dsh-state-warn-text, var(--dsw-alias-state-warn-primary));
+  --dsh-toast-err: var(--dsh-state-err-text, var(--dsw-alias-state-error-primary));
+  --dsh-toast-info: var(--dsh-state-info-text, var(--dsw-alias-state-business-primary));
+  --dsh-toast-ico-ok-bg: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent);
+  --dsh-toast-ico-warn-bg: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 15%, transparent);
+  --dsh-toast-ico-err-bg: color-mix(in srgb, var(--dsw-alias-state-error-primary) 13%, transparent);
+  --dsh-toast-ico-info-bg: color-mix(in srgb, var(--dsw-alias-state-business-primary) 13%, transparent);
+  --dsh-toast-card-bg: var(--dsh-surface-floating, var(--dsw-alias-bg-layer-2));
+  --dsh-toast-card-fg: var(--dsw-alias-label-primary);
+  --dsh-toast-card-desc: var(--dsw-alias-label-secondary);
+  --dsh-toast-card-err-bg: var(--dsh-toast-card-bg);
+  --dsh-toast-card-warn-bg: var(--dsh-toast-card-bg);
+  --dsh-toast-card-shadow: inset 0 .5px 0 rgb(255 255 255 / .95), 0 0 0 .5px rgb(0 0 0 / .08), 0 14px 34px -8px rgb(0 0 0 / .16), 0 3px 8px -2px rgb(0 0 0 / .06);
+  --dsh-toast-card-err-shadow: inset 0 .5px 0 rgb(255 255 255 / .95), 0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-error-primary) 24%, transparent), 0 14px 34px -8px color-mix(in srgb, var(--dsw-alias-state-error-primary) 16%, rgb(0 0 0 / .14)), 0 3px 8px -2px rgb(0 0 0 / .06);
+  --dsh-toast-card-warn-shadow: inset 0 .5px 0 rgb(255 255 255 / .95), 0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-warn-primary) 26%, transparent), 0 14px 34px -8px rgb(0 0 0 / .15), 0 3px 8px -2px rgb(0 0 0 / .06);
+  --dsh-toast-card-ico-ok-bg: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent);
+  --dsh-toast-card-ico-warn-bg: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 15%, transparent);
+  --dsh-toast-card-ico-err-bg: color-mix(in srgb, var(--dsw-alias-state-error-primary) 13%, transparent);
+  --dsh-toast-card-ico-info-bg: color-mix(in srgb, var(--dsw-alias-state-business-primary) 13%, transparent);
   --dsh-scrollbar-width: 5px;
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l1);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l1);
@@ -319,15 +336,32 @@ html[data-theme="dark"] body {
   --dsh-accent-on-color: var(--dsw-alias-label-primary-foreground);
   --dsh-danger-solid-bg: color-mix(in oklab, var(--dsw-alias-state-error-primary) 82%, var(--dsw-alias-bg-base));
   --dsh-danger-solid-hover: color-mix(in oklab, var(--dsh-danger-solid-bg) 90%, var(--dsw-alias-label-primary));
-  --dsh-toast-bg: var(--dsh-brand-fill);
-  --dsh-toast-fg: var(--dsw-alias-label-primary-foreground);
-  --dsh-toast-focus-ring: color-mix(in oklab, var(--dsw-alias-state-business-primary) 62%, var(--dsh-toast-fg));
-  --dsh-toast-shadow: 0 0 0 .5px rgb(255 255 255 / .85), 0 12px 32px -6px rgb(0 0 0 / .58), 0 4px 10px 0 rgb(0 0 0 / .36);
-  --dsh-toast-btn-bg: color-mix(in srgb, var(--dsh-toast-fg) 8%, transparent);
-  --dsh-toast-btn-hover: color-mix(in srgb, var(--dsh-toast-fg) 15%, transparent);
-  --dsh-toast-ok: color-mix(in oklab, var(--dsw-alias-state-success-primary) 68%, var(--dsh-toast-fg));
-  --dsh-toast-warn: color-mix(in oklab, var(--dsw-alias-state-warn-primary) 62%, var(--dsh-toast-fg));
-  --dsh-toast-err: color-mix(in oklab, var(--dsw-alias-state-error-primary) 78%, var(--dsh-toast-fg));
+  --dsh-toast-bg: color-mix(in oklab, var(--dsw-alias-bg-layer-3, var(--dsw-alias-bg-layer-2)) 90%, var(--dsw-alias-label-primary));
+  --dsh-toast-fg: var(--dsw-alias-label-primary);
+  --dsh-toast-focus-ring: var(--dsh-focus-ring-color);
+  --dsh-toast-shadow: inset 0 .5px 0 rgb(255 255 255 / .18), inset 0 0 0 .5px rgb(255 255 255 / .11), 0 0 0 .5px rgb(0 0 0 / .72), 0 16px 38px -6px rgb(0 0 0 / .72), 0 4px 12px 0 rgb(0 0 0 / .45);
+  --dsh-toast-btn-bg: var(--dsh-toolbar-fill);
+  --dsh-toast-btn-hover: var(--dsh-toolbar-fill-hover);
+  --dsh-toast-ok: var(--dsh-state-ok-text, var(--dsw-alias-state-success-primary));
+  --dsh-toast-warn: var(--dsh-state-warn-text, var(--dsw-alias-state-warn-primary));
+  --dsh-toast-err: var(--dsh-state-err-text, var(--dsw-alias-state-error-primary));
+  --dsh-toast-info: var(--dsh-state-info-text, var(--dsw-alias-state-business-primary));
+  --dsh-toast-ico-ok-bg: color-mix(in srgb, var(--dsw-alias-state-success-primary) 18%, transparent);
+  --dsh-toast-ico-warn-bg: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 20%, transparent);
+  --dsh-toast-ico-err-bg: color-mix(in srgb, var(--dsw-alias-state-error-primary) 20%, transparent);
+  --dsh-toast-ico-info-bg: color-mix(in srgb, var(--dsw-alias-state-business-primary) 20%, transparent);
+  --dsh-toast-card-bg: color-mix(in oklab, var(--dsw-alias-bg-layer-3, var(--dsw-alias-bg-layer-2)) 90%, var(--dsw-alias-label-primary));
+  --dsh-toast-card-fg: var(--dsw-alias-label-primary);
+  --dsh-toast-card-desc: var(--dsw-alias-label-secondary);
+  --dsh-toast-card-err-bg: color-mix(in oklab, var(--dsh-toast-card-bg) 90%, var(--dsw-alias-state-error-primary));
+  --dsh-toast-card-warn-bg: color-mix(in oklab, var(--dsh-toast-card-bg) 92%, var(--dsw-alias-state-warn-primary));
+  --dsh-toast-card-shadow: inset 0 .5px 0 rgb(255 255 255 / .16), inset 0 0 0 .5px rgb(255 255 255 / .09), 0 0 0 .5px rgb(0 0 0 / .72), 0 18px 42px -8px rgb(0 0 0 / .68), 0 4px 12px 0 rgb(0 0 0 / .42);
+  --dsh-toast-card-err-shadow: inset 0 .5px 0 color-mix(in srgb, var(--dsw-alias-state-error-primary) 36%, rgb(255 255 255 / .22)), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-error-primary) 30%, transparent), 0 0 0 .5px rgb(0 0 0 / .72), 0 18px 42px -8px rgb(0 0 0 / .7);
+  --dsh-toast-card-warn-shadow: inset 0 .5px 0 color-mix(in srgb, var(--dsw-alias-state-warn-primary) 36%, rgb(255 255 255 / .2)), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-warn-primary) 28%, transparent), 0 0 0 .5px rgb(0 0 0 / .72), 0 18px 42px -8px rgb(0 0 0 / .7);
+  --dsh-toast-card-ico-ok-bg: color-mix(in srgb, var(--dsw-alias-state-success-primary) 18%, transparent);
+  --dsh-toast-card-ico-warn-bg: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 20%, transparent);
+  --dsh-toast-card-ico-err-bg: color-mix(in srgb, var(--dsw-alias-state-error-primary) 20%, transparent);
+  --dsh-toast-card-ico-info-bg: color-mix(in srgb, var(--dsw-alias-state-business-primary) 20%, transparent);
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l1);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l1);
 }
@@ -370,8 +404,6 @@ html[data-theme="dark"] body {
   --dsh-accent-on-color: rgb(255 255 255);
   --dsh-danger-solid-bg: rgb(245 59 58);
   --dsh-danger-solid-hover: color-mix(in oklab, var(--dsh-danger-solid-bg) 88%, rgb(255 255 255));
-  --dsh-toast-bg: rgb(38 38 40);
-  --dsh-toast-fg: rgb(255 255 255);
 }
 :is(html[data-hs-active], html[data-standalone], html[data-dsh-force-focus]) body[data-ds-dark-theme],
 :is(html[data-hs-active], html[data-standalone], html[data-dsh-force-focus])[data-theme="dark"] body {
@@ -412,14 +444,11 @@ html[data-theme="dark"] body {
   --dsh-accent-on-color: rgb(255 255 255);
   --dsh-danger-solid-bg: rgb(245 59 58);
   --dsh-danger-solid-hover: color-mix(in oklab, var(--dsh-danger-solid-bg) 90%, rgb(255 255 255));
-  --dsh-toast-bg: rgb(44 44 46);
+  --dsh-toast-bg: rgb(46 46 50);
   --dsh-toast-fg: var(--dsw-alias-label-primary);
-  --dsh-toast-focus-ring: color-mix(in oklab, var(--dsw-alias-state-business-primary) 68%, var(--dsh-toast-fg));
-  --dsh-toast-shadow: inset 0 .5px 0 rgb(255 255 255 / .14), 0 0 0 .5px rgb(0 0 0 / .6), 0 12px 32px -6px rgb(0 0 0 / .55);
-  --dsh-toast-btn-bg: color-mix(in srgb, var(--dsh-toast-fg) 12%, transparent);
-  --dsh-toast-btn-hover: color-mix(in srgb, var(--dsh-toast-fg) 20%, transparent);
-  --dsh-toast-ok: var(--dsw-alias-state-success-primary);
-  --dsh-toast-warn: color-mix(in oklab, var(--dsw-alias-state-warn-primary) 85%, var(--dsh-toast-fg));
+  --dsh-toast-card-bg: rgb(46 46 50);
+  --dsh-toast-card-err-bg: rgb(53 38 40);
+  --dsh-toast-card-warn-bg: rgb(52 44 36);
 }
 ::-webkit-scrollbar {
   width: var(--dsh-scrollbar-width, 5px);
@@ -464,7 +493,7 @@ html[data-theme="dark"] body {
     animation-duration: 1.8s !important;
     animation-iteration-count: infinite !important;
   }
-  :is(.hs-btn, .dsh-ibtn, .icon-btn-md, .icon-btn-round, .icon-btn-xs, .dsh-select, .dsh-chip, .dsh-infotip-btn, .dsh-pop-star, .dsh-search-clear, .dsh-pwd-eye, .dsh-modal-close, .hs-toast-btn):active {
+  :is(.hs-btn, .dsh-ibtn, .icon-btn-md, .icon-btn-round, .icon-btn-xs, .dsh-select, .dsh-chip, .dsh-infotip-btn, .dsh-pop-star, .dsh-search-clear, .dsh-pwd-eye, .dsh-modal-close, .hs-toast-btn, .hs-toast-close):active {
     transform: none !important;
   }
 }
@@ -489,7 +518,7 @@ html[data-dsh-reduce-motion] .hs-mark.is-spin {
   animation-duration: 1.8s !important;
   animation-iteration-count: infinite !important;
 }
-html[data-dsh-reduce-motion] :is(.hs-btn, .dsh-ibtn, .icon-btn-md, .icon-btn-round, .icon-btn-xs, .dsh-select, .dsh-chip, .dsh-infotip-btn, .dsh-pop-star, .dsh-search-clear, .dsh-pwd-eye, .dsh-modal-close, .hs-toast-btn):active {
+html[data-dsh-reduce-motion] :is(.hs-btn, .dsh-ibtn, .icon-btn-md, .icon-btn-round, .icon-btn-xs, .dsh-select, .dsh-chip, .dsh-infotip-btn, .dsh-pop-star, .dsh-search-clear, .dsh-pwd-eye, .dsh-modal-close, .hs-toast-btn, .hs-toast-close):active {
   transform: none !important;
 }
 .dsh-capsule-glass {
@@ -598,7 +627,11 @@ html[data-dsh-reduce-trans] .dsh-optical-glass {
 @keyframes dsh-spin {
   to { transform: rotate(360deg); }
 }
-.dsh-icon,
+.dsh-icon {
+  display: inline-block;
+  flex: none;
+  overflow: visible;
+}
 .dsh-i {
   display: inline-block;
   flex: none;
@@ -606,7 +639,7 @@ html[data-dsh-reduce-trans] .dsh-optical-glass {
   height: 1em;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.5;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
   overflow: visible;
@@ -2117,18 +2150,6 @@ html[data-dsh-reduce-motion] .dsh-spinner {
   transition: transform var(--dsh-dur-expand, 220ms) var(--dsh-ease-out, cubic-bezier(.22, 1, .36, 1)), width var(--dsh-dur-expand, 220ms) var(--dsh-ease-out, cubic-bezier(.22, 1, .36, 1));
 }
 .dsh-utabs-ind[data-instant] { transition: none; }
-.dsh-utabs-bordered {
-  padding: 0 4px;
-  border-bottom: .5px solid var(--dsw-alias-border-l2);
-}
-.dsh-utabs-bordered .dsh-utab {
-  margin-bottom: -.5px;
-}
-.dsh-utabs-bordered .dsh-utabs-ind {
-  bottom: -.5px;
-  border-radius: 999px;
-  corner-shape: round;
-}
 .dsh-utabs-borderless {
   border-bottom: none;
   padding: 0;
@@ -2535,7 +2556,6 @@ html[data-dsh-reduce-motion] .dsh-spinner {
   flex: none;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -4300,63 +4320,211 @@ html[data-platform=darwin] .hs-msurf-backing[hidden] {
 }
 
 
+/* ---------- 轨道一：42px 顶部居中同源抬升轻提示胶囊（R21 = R15 + 6px 同心） ---------- */
 .hs-toast,
 .toast-demo {
-  --dsh-r-outer: 18px;
-  --dsh-pad: 4px;
-  height: var(--dsh-control-md, 36px);
+  --dsh-r-outer: 21px;
+  --dsh-pad: 6px;
+  min-height: 42px;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: max-content;
-  max-width: min(440px, calc(100vw - 32px));
-  padding: 0 14px;
+  max-width: min(460px, calc(100vw - 32px));
+  padding: 0 16px;
   border-radius: 999px;
   corner-shape: round;
   background: var(--dsh-toast-bg);
   color: var(--dsh-toast-fg);
   box-shadow: var(--dsh-toast-shadow);
   font-family: var(--dsw-font-family, inherit);
-  font-size: var(--dsh-text-md, 13px);
+  font-size: var(--dsh-text-lg, 14px);
   font-weight: 500;
-  line-height: 1;
+  line-height: 1.35;
 }
 .toast-demo {
   position: relative;
-  max-width: min(440px, 100%);
+  max-width: min(460px, 100%);
 }
-.hs-toast {
+.hs-toast-deck {
+  --t-y: 0px;
+  --t-sc: 1;
+  --t-op: 1;
+  position: fixed;
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1400;
+  width: min(320px, calc(100vw - 32px));
+  height: 0;
+  pointer-events: none;
+}
+.hs-toast-deck.is-deck-bridge {
+  pointer-events: auto;
+}
+.hs-toast:not(.hs-toast-card) {
   position: fixed;
   top: 40px;
   left: 50%;
   z-index: 1400;
   opacity: 0;
-  transform: translate(-50%, -6px);
+  transform: translate(-50%, -14px) scale(.96);
   pointer-events: none;
-  /* 退场只淡出不位移：位移复位延后到淡出结束 */
+  /* 退场只淡出不跳动：位移复位延后到淡出结束 */
   transition:
     opacity var(--dsh-dur-pop, 150ms) ease,
     transform 0s linear var(--dsh-dur-pop, 150ms);
 }
-.hs-toast.hs-toast-on {
+.hs-toast:not(.hs-toast-card).hs-toast-on {
   opacity: 1;
-  transform: translate(-50%, 0);
+  transform: translate(-50%, 0) scale(1);
   pointer-events: auto;
   transition:
-    opacity var(--dsh-dur-pop, 150ms) var(--dsh-ease-out, cubic-bezier(.22, 1, .36, 1)),
-    transform var(--dsh-dur-pop, 150ms) var(--dsh-ease-out, cubic-bezier(.22, 1, .36, 1));
+    opacity var(--dsh-dur-expand, 220ms) var(--dsh-ease-out, cubic-bezier(.22, 1, .36, 1)),
+    transform var(--dsh-dur-expand, 220ms) var(--dsh-ease-out, cubic-bezier(.22, 1, .36, 1));
 }
-.hs-toast.hs-toast-has-act,
-.hs-toast:has(> .hs-toast-btn),
-.toast-demo:has(> button:not([hidden])) {
+/* 景深叠牌容器内的顶部轻提醒（最多 3 条，悬停展开，80ms 快速变实防透字重影） */
+.hs-toast-deck > .hs-toast:not(.hs-toast-card) {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  margin: 0;
+  transform-origin: top center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(-50%, -14px, 0) scale(.96);
+  transition:
+    opacity var(--dsh-dur-pop, 150ms) ease,
+    transform var(--dsh-dur-pop, 150ms) ease;
+}
+.hs-toast-deck > .hs-toast:not(.hs-toast-card).hs-toast-on {
+  opacity: var(--t-op, 1);
+  pointer-events: auto;
+  transform: translate3d(-50%, var(--t-y, 0px), 0) scale(var(--t-sc, 1));
+  transition:
+    opacity 80ms ease-out,
+    transform var(--dsh-dur-expand, 220ms) var(--dsh-ease-out, cubic-bezier(.22, 1, .36, 1));
+}
+.hs-toast-deck > .hs-toast:not(.hs-toast-card).hs-toast-leaving {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(-50%, calc(var(--t-y, 0px) - 6px), 0) scale(calc(var(--t-sc, 1) * .96));
+  transition:
+    opacity var(--dsh-dur-pop, 150ms) ease,
+    transform var(--dsh-dur-pop, 150ms) ease;
+}
+.hs-toast-deck > .hs-toast:not(.hs-toast-card) > * {
+  transition: opacity var(--dsh-dur-pop, 150ms) ease 40ms;
+}
+.hs-toast-deck > .hs-toast:not(.hs-toast-card).is-deck-behind > * {
+  opacity: 0;
+  transition: opacity 55ms ease-out;
+}
+.hs-toast.hs-toast-has-act:not(.hs-toast-card),
+.hs-toast:not(.hs-toast-card):has(> .hs-toast-btn),
+.toast-demo:not(.hs-toast-card):has(> button:not([hidden])) {
   padding-right: var(--dsh-pad);
+}
+/* 两行轻提示（16px 圆角 · 高约 56px · 无按钮定宽 280px / 带按钮定宽 300px） */
+.hs-toast.hs-toast-two-line,
+.toast-demo.hs-toast-two-line {
+  --dsh-r-outer: var(--dsw-radius-lg, 16px);
+  --dsh-pad: 11px;
+  min-height: 54px;
+  width: min(280px, calc(100vw - 32px));
+  max-width: min(280px, calc(100vw - 32px));
+  padding: 9px 16px 9px 13px;
+  border-radius: var(--dsw-radius-lg, 16px);
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round));
+  gap: 11px;
+}
+.toast-demo.hs-toast-two-line {
+  max-width: min(280px, 100%);
+}
+.hs-toast.hs-toast-two-line.hs-toast-has-act,
+.hs-toast.hs-toast-two-line:has(> .hs-toast-btn),
+.toast-demo.hs-toast-two-line.hs-toast-has-act,
+.toast-demo.hs-toast-two-line:has(> button:not([hidden])) {
+  width: min(300px, calc(100vw - 32px));
+  max-width: min(300px, calc(100vw - 32px));
+  padding-right: 11px;
+}
+.toast-demo.hs-toast-two-line.hs-toast-has-act,
+.toast-demo.hs-toast-two-line:has(> button:not([hidden])) {
+  max-width: min(300px, 100%);
+}
+.hs-toast-two-line .hs-toast-lead,
+.hs-toast-two-line .toast-lead {
+  gap: 11px;
+  flex: 1;
+}
+.hs-toast-two-line .hs-toast-ico,
+.hs-toast-two-line .toast-ico {
+  width: 26px;
+  height: 26px;
+  font-size: var(--dsh-text-lg, 14px);
+}
+.hs-toast-two-line .hs-toast-ico svg,
+.hs-toast-two-line .toast-ico .dsh-i {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
+}
+.hs-toast-stack-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+.hs-toast-two-line .hs-toast-msg {
+  font-size: var(--dsh-text-lg, 14px);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.hs-toast-detail {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--dsh-text-sm, 12px);
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--dsh-toast-card-desc);
+}
+.hs-toast-detail.is-mono {
+  font-family: var(--ds-font-family-code, monospace);
+  font-size: var(--dsh-text-xs, 11px);
+}
+.hs-toast-path {
+  display: flex;
+  overflow: hidden;
+  text-overflow: clip;
+  font-family: var(--ds-font-family-code, monospace);
+  font-size: var(--dsh-text-xs, 11px);
+}
+.hs-toast-path-head {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.hs-toast-path-tail {
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dsh-toast-fg);
+  font-weight: 500;
 }
 .hs-toast-lead,
 .toast-lead {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 9px;
   min-width: 0;
 }
 .hs-toast-msg,
@@ -4371,44 +4539,56 @@ html[data-platform=darwin] .hs-msurf-backing[hidden] {
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 16px;
-  height: 16px;
-  font-size: var(--dsh-text-xl, 16px);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  corner-shape: round;
+  font-size: var(--dsh-text-md, 13px);
 }
 .hs-toast-ico svg,
 .toast-ico .dsh-i {
-  stroke-width: 2;
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.4;
 }
 .hs-toast-ico.is-ok,
 .toast-ico.is-ok {
+  background: var(--dsh-toast-ico-ok-bg);
   color: var(--dsh-toast-ok);
 }
 .hs-toast-ico.is-warn,
 .toast-ico.is-warn {
+  background: var(--dsh-toast-ico-warn-bg);
   color: var(--dsh-toast-warn);
 }
 .hs-toast-ico.is-err,
 .toast-ico.is-err {
+  background: var(--dsh-toast-ico-err-bg);
   color: var(--dsh-toast-err);
+}
+.hs-toast-ico.is-info,
+.toast-ico.is-info {
+  background: var(--dsh-toast-ico-info-bg);
+  color: var(--dsh-toast-info);
 }
 .toast-ico[hidden] {
   display: none;
 }
-/* 28px 同心胶囊按钮（R14 + 4px 边距 = 外框 R18 正圆同心） */
+/* 30px 同心胶囊按钮（R15 + 6px 边距 = 外框 R21 正圆同心） */
 .hs-toast-btn,
-.toast-demo button {
+.toast-demo:not(.hs-toast-card) button {
   all: unset;
   box-sizing: border-box;
   flex: none;
-  height: var(--dsh-control-sm, 28px);
-  padding: 0 10px;
+  height: 30px;
+  padding: 0 12px;
   border-radius: 999px;
   corner-shape: round;
   background: var(--dsh-toast-btn-bg);
   color: var(--dsh-toast-fg);
-  font-size: var(--dsh-text-sm, 12px);
+  font-size: var(--dsh-text-md, 13px);
   font-weight: 500;
-  line-height: var(--dsh-control-sm, 28px);
+  line-height: 30px;
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
@@ -4420,25 +4600,264 @@ html[data-platform=darwin] .hs-msurf-backing[hidden] {
   display: none;
 }
 .hs-toast-btn:active,
-.toast-demo button:active {
+.toast-demo button:active,
+.hs-toast-close:active {
   transform: scale(.96);
   transition-duration: var(--dsh-dur-press, 60ms);
   transition-timing-function: var(--dsh-ease-out, cubic-bezier(.22, 1, .36, 1));
 }
 .hs-toast-btn:focus-visible,
-.toast-demo button:focus-visible {
+.toast-demo button:focus-visible,
+.hs-toast-close:focus-visible {
   outline: var(--dsw-focus-ring-width, 2px) solid var(--dsh-toast-focus-ring, var(--dsh-focus-ring-color));
   outline-offset: -2px;
 }
 @media (hover: hover) {
   .hs-toast-btn:hover,
-  .toast-demo button:hover {
+  .toast-demo:not(.hs-toast-card) button:hover {
     background: var(--dsh-toast-btn-hover);
   }
 }
+
+/* ---------- 轨道二：右上角 360px 抬升通知卡（平铺顶入下推 · 最多 3 条 · 平滑补位不压扁） ---------- */
+.hs-toast-stack {
+  --c-y: 0px;
+  --c-enter-delay: 0ms;
+  position: fixed;
+  top: calc(var(--dsh-frame-top-clearance, 40px) + 8px);
+  right: 20px;
+  z-index: 1400;
+  display: block;
+  width: min(360px, calc(100vw - 32px));
+  height: 0;
+  pointer-events: none;
+}
+.hs-toast.hs-toast-card,
+.toast-demo.hs-toast-card {
+  --dsh-r-outer: var(--dsw-radius-lg, 16px);
+  --dsh-pad: 12px;
+  position: relative;
+  width: min(360px, calc(100vw - 32px));
+  max-width: 100%;
+  min-height: 54px;
+  padding: 13px 14px;
+  border-radius: var(--dsw-radius-lg, 16px);
+  corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round));
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  overflow: hidden;
+  background: var(--dsh-toast-card-bg);
+  color: var(--dsh-toast-card-fg);
+  box-shadow: var(--dsh-toast-card-shadow);
+  font-family: var(--dsw-font-family, inherit);
+  font-size: var(--dsh-text-md, 13px);
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+}
+.toast-demo.hs-toast-card {
+  width: min(360px, 100%);
+}
+.hs-toast.hs-toast-card {
+  opacity: 0;
+  transform: translate3d(24px, 0, 0) scale(.97);
+  pointer-events: none;
+  transition:
+    opacity var(--dsh-dur-pop, 150ms) ease,
+    transform var(--dsh-dur-pop, 150ms) ease;
+}
+.hs-toast.hs-toast-card.hs-toast-on {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  pointer-events: auto;
+  transition:
+    opacity var(--dsh-dur-expand, 220ms) var(--dsh-ease-out, cubic-bezier(.22, 1, .36, 1)),
+    transform var(--dsh-dur-expand, 220ms) var(--dsh-ease-out, cubic-bezier(.22, 1, .36, 1));
+}
+.hs-toast-stack > .hs-toast.hs-toast-card {
+  position: absolute;
+  top: 0;
+  right: 0;
+  margin: 0;
+  transform: translate3d(24px, var(--c-y, 0px), 0) scale(.97);
+}
+.hs-toast-stack > .hs-toast.hs-toast-card.hs-toast-on {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate3d(0, var(--c-y, 0px), 0) scale(1);
+  transition:
+    opacity var(--dsh-dur-expand, 220ms) var(--dsh-ease-out, cubic-bezier(.22, 1, .36, 1)) var(--c-enter-delay, 0ms),
+    transform var(--dsh-dur-expand, 220ms) var(--dsh-ease-out, cubic-bezier(.22, 1, .36, 1)) var(--c-enter-delay, 0ms);
+}
+.hs-toast-stack > .hs-toast.hs-toast-card.hs-toast-leaving {
+  z-index: 1 !important;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(24px, var(--c-y, 0px), 0) scale(.97);
+  transition:
+    opacity var(--dsh-dur-pop, 150ms) ease,
+    transform var(--dsh-dur-pop, 150ms) ease;
+}
+.hs-toast-stack > .hs-toast.hs-toast-card.hs-toast-evicted {
+  z-index: 1 !important;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(24px, calc(var(--c-y, 0px) + 24px), 0) scale(.96);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+/* 独立未进堆叠容器时（如 SSR 或单节点渲染）默认定位至右上角 */
+body > .hs-toast.hs-toast-card {
+  position: fixed;
+  top: calc(var(--dsh-frame-top-clearance, 40px) + 8px);
+  right: 20px;
+  z-index: 1400;
+}
+.hs-toast-card.hs-toast-card-single {
+  align-items: center;
+}
+.hs-toast-card.is-err {
+  background: var(--dsh-toast-card-err-bg);
+  box-shadow: var(--dsh-toast-card-err-shadow);
+}
+.hs-toast-card.is-warn {
+  background: var(--dsh-toast-card-warn-bg);
+  box-shadow: var(--dsh-toast-card-warn-shadow);
+}
+.hs-toast-card-ico {
+  width: 28px;
+  height: 28px;
+  margin-top: 1px;
+}
+.hs-toast-card.hs-toast-card-single .hs-toast-card-ico {
+  margin-top: 0;
+}
+.hs-toast-card-ico svg,
+.hs-toast-card-ico .dsh-i {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.1;
+}
+.hs-toast-card-ico.is-ok {
+  background: var(--dsh-toast-card-ico-ok-bg);
+  color: var(--dsh-state-ok-text, var(--dsw-alias-state-success-primary));
+}
+.hs-toast-card-ico.is-warn {
+  background: var(--dsh-toast-card-ico-warn-bg);
+  color: var(--dsh-state-warn-text, var(--dsw-alias-state-warn-primary));
+}
+.hs-toast-card-ico.is-err {
+  background: var(--dsh-toast-card-ico-err-bg);
+  color: var(--dsh-state-err-text, var(--dsw-alias-state-error-primary));
+}
+.hs-toast-card-ico.is-info {
+  background: var(--dsh-toast-card-ico-info-bg);
+  color: var(--dsh-state-info-text, var(--dsw-alias-state-business-primary));
+}
+.hs-toast-card-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.hs-toast-card-title {
+  font-size: var(--dsh-text-lg, 14px);
+  font-weight: 600;
+  line-height: 1.38;
+  color: var(--dsh-toast-card-fg);
+  overflow-wrap: anywhere;
+}
+.hs-toast-card-desc {
+  font-size: var(--dsh-text-md, 13px);
+  line-height: 1.48;
+  color: var(--dsh-toast-card-desc);
+  overflow-wrap: anywhere;
+}
+.hs-toast-card-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+}
+.hs-toast-card-btn {
+  height: var(--dsh-control-sm, 28px);
+  padding: 0 11px;
+  font-size: var(--dsh-text-sm, 12px);
+  font-weight: 500;
+  line-height: var(--dsh-control-sm, 28px);
+  background: var(--dsh-toolbar-fill);
+  color: var(--dsh-toast-card-fg);
+}
+.hs-toast-card-btn.is-primary {
+  background: var(--dsh-cta-bg);
+  color: var(--dsh-cta-fg);
+}
+.hs-toast-card-btn:focus-visible,
+.hs-toast-close:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsh-focus-ring-color);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .hs-toast-card-btn:hover {
+    background: var(--dsh-toolbar-fill-hover);
+  }
+  .hs-toast-card-btn.is-primary:hover {
+    background: var(--dsh-cta-bg-hover);
+  }
+}
+.hs-toast-close {
+  all: unset;
+  position: relative;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: -1px -3px 0 0;
+  border-radius: 50%;
+  corner-shape: round;
+  display: inline-grid;
+  place-items: center;
+  color: var(--dsw-alias-label-tertiary);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background var(--dsh-dur-hover, 120ms) ease,
+    color var(--dsh-dur-hover, 120ms) ease,
+    transform var(--dsh-dur-release, 150ms) var(--dsh-ease-out, cubic-bezier(.22, 1, .36, 1));
+}
+.hs-toast-close::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  corner-shape: round;
+}
+.hs-toast-close svg,
+.hs-toast-close .dsh-i {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
+}
+@media (hover: hover) {
+  .hs-toast-close:hover {
+    background: var(--dsh-toolbar-fill-hover);
+    color: var(--dsh-toast-card-fg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hs-toast,
-  .hs-toast.hs-toast-on {
+  .hs-toast.hs-toast-on,
+  .hs-toast.hs-toast-leaving,
+  .hs-toast.hs-toast-card,
+  .hs-toast.hs-toast-card.hs-toast-on,
+  .hs-toast.hs-toast-card.hs-toast-leaving,
+  .hs-toast.hs-toast-card.hs-toast-evicted,
+  .hs-toast-deck > .hs-toast:not(.hs-toast-card) > * {
     transition: none;
   }
 }
@@ -4648,7 +5067,7 @@ html[data-platform=darwin] .hs-msurf-backing[hidden] {
 .dsh-sdot-step svg {
   width: 10px;
   height: 10px;
-  stroke-width: 2;
+  stroke-width: 2.8;
 }
 
 /* Badge (20px capsule round) */
