@@ -15,7 +15,7 @@
         overflow: hidden;
       }
       html[data-theme="dark"], html[data-theme="dark"] body, body[data-ds-dark-theme] {
-        background-color: var(--dsw-alias-bg-base, #151517) !important;
+        background-color: var(--dsw-alias-bg-base, #1a1a1a) !important;
         color-scheme: dark;
       }
       html[data-theme="light"], html[data-theme="light"] body:not([data-ds-dark-theme]) {
@@ -165,8 +165,8 @@
     <script type="module" crossorigin src="/drawnix/assets/index-BaGinv3h.js?v=2.7.1"></script>
     <link rel="modulepreload" crossorigin href="/drawnix/assets/chunk-aKtaBQYM.js">
     <link rel="stylesheet" crossorigin href="/drawnix/assets/index-D0GvWD4Z.css">
-    <link rel="stylesheet" href="./assets/dsh-ui.css">
-    <link rel="stylesheet" href="./assets/dsh-design-system.css?v=2.8.0">
+    <link rel="stylesheet" href="./assets/dsh-ui.css?v=0.2.25">
+    <link rel="stylesheet" href="./assets/dsh-design-system.css?v=2.9.0">
   </head>
   <body>
     <div id="root"></div>
@@ -177,20 +177,14 @@
     <div id="dsh-doc-switcher" class="dsh-doc-switcher" title="管理工作区画板文件">
       <button id="dsh-doc-btn" class="dsh-doc-btn" aria-label="画板文档管理">
         <span class="dsh-doc-icon-wrap">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
-            <path d="M3 2.5C3 1.94772 3.44772 1.5 4 1.5H9.5L13 5V13.5C13 14.0523 12.5523 14.5 12 14.5H4C3.44772 14.5 3 14.0523 3 13.5V2.5Z"/>
-            <path d="M9 1.5V5.5H13"/>
-            <path d="M5.5 8.5H10.5M5.5 11H8.5"/>
-          </svg>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" class="dsh-icon" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></svg>
         </span>
         <span id="dsh-doc-title" class="dsh-doc-title-text" title="双击可直接重命名">未命名白板</span>
         <span class="dsh-doc-status-badge">
           <span id="dsh-doc-dot" class="dsh-doc-status-dot offline" title="本地草稿缓存"></span>
         </span>
         <span class="dsh-doc-chevron">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
-            <path d="M4 6L8 10L12 6"/>
-          </svg>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" class="dsh-icon" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
         </span>
       </button>
 
@@ -198,18 +192,13 @@
         <div class="dsh-doc-ws-header">
           <div class="dsh-doc-ws-info">
             <span class="dsh-doc-ws-name">
-              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
-                <path d="M2 3.5C2 2.94772 2.44772 2.5 3 2.5H6.5L8 4.5H13C13.5523 4.5 14 4.94772 14 5.5V12.5C14 13.0523 13.5523 13.5 13 13.5H3C2.44772 13.5 2 13.0523 2 12.5V3.5Z"/>
-              </svg>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" class="dsh-icon" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg>
               <span id="dsh-ws-title">我的白板库</span>
             </span>
             <span id="dsh-ws-path" class="dsh-doc-ws-path">~/.dsh/whiteboards</span>
           </div>
           <button id="dsh-doc-refresh" class="dsh-doc-refresh-btn" title="刷新白板列表">
-            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
-              <path d="M13.5 8C13.5 11.0376 11.0376 13.5 8 13.5C4.96243 13.5 2.5 11.0376 2.5 8C2.5 4.96243 4.96243 2.5 8 2.5C10.1557 2.5 12.0298 3.73843 12.9515 5.5"/>
-              <path d="M10 5.5H13.5V2"/>
-            </svg>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" class="dsh-icon" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /></svg>
           </button>
         </div>
 
@@ -222,42 +211,28 @@
         <div class="dsh-doc-actions">
           <!-- 1. 新建画板... (高频积极操作) -->
           <div id="dsh-act-new" class="dsh-doc-action-opt">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
-              <path d="M8 3V13M3 8H13"/>
-            </svg>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" class="dsh-icon" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
             <span>新建画板...</span>
           </div>
 
           <!-- 2. 重命名当前画板... (属性操作) -->
           <div id="dsh-act-rename" class="dsh-doc-action-opt">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
-              <path d="M11.5 2.5L13.5 4.5L5 13H3V11L11.5 2.5Z"/>
-            </svg>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" class="dsh-icon" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" /></svg>
             <span id="dsh-act-rename-text">重命名当前画板...</span>
           </div>
 
           <!-- 3. 更多画板操作 ❯ (二级级联子菜单) -->
           <div id="dsh-act-more" class="dsh-doc-action-opt dsh-has-submenu">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
-              <circle cx="3" cy="8" r="1.3" fill="currentColor"/>
-              <circle cx="8" cy="8" r="1.3" fill="currentColor"/>
-              <circle cx="13" cy="8" r="1.3" fill="currentColor"/>
-            </svg>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" class="dsh-icon" aria-hidden="true"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></svg>
             <span style="flex:1;">更多画板操作</span>
-            <!-- 采用汉堡菜单同款 Radix UI 原版 Chevron 箭头，完全静态无位移 -->
-            <svg class="dsh-submenu-arrow" width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <path d="M6.15803 11.8648C5.95657 11.6759 5.94637 11.3595 6.13523 11.158L9.56464 7.5L6.13523 3.84197C5.94637 3.64052 5.95657 3.3241 6.15803 3.13523C6.35949 2.94637 6.67591 2.95657 6.86477 3.15803L10.6148 7.15803C10.7951 7.35036 10.7951 7.64964 10.6148 7.84197L6.86477 11.842C6.67591 12.0434 6.35949 12.0536 6.15803 11.8648Z" fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"/>
-            </svg>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" class="dsh-icon dsh-submenu-arrow" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
           </div>
 
           <hr class="dsh-doc-divider"/>
 
           <!-- 4. 删除当前画板 (危险破坏性动作置底，红字) -->
           <div id="dsh-act-delete" class="dsh-doc-action-opt dsh-opt-danger">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
-              <path d="M3 4.5H13M6 4.5V2.5C6 2.22386 6.22386 2 6.5 2H9.5C9.77614 2 10 2.22386 10 2.5V4.5M4.5 4.5V13C4.5 13.5523 4.94772 14 5.5 14H10.5C11.0523 14 11.5 13.5523 11.5 13V4.5"/>
-              <path d="M6.5 7.5V11M9.5 7.5V11"/>
-            </svg>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" class="dsh-icon" aria-hidden="true"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
             <span>删除当前画板...</span>
           </div>
         </div>
@@ -268,17 +243,11 @@
     <div id="dsh-submenu-more" class="dsh-doc-submenu">
       <!-- 资产组：导入与副本 -->
       <div id="dsh-act-import" class="dsh-doc-action-opt">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
-          <path d="M8 10.5V2.5M8 2.5L5 5.5M8 2.5L11 5.5M2.5 13.5H13.5"/>
-        </svg>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" class="dsh-icon" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" /></svg>
         <span>导入外部画板 (.drawnix)...</span>
       </div>
       <div id="dsh-act-saveas" class="dsh-doc-action-opt">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
-          <path d="M12.5 13.5H3.5C2.94772 13.5 2.5 13.0523 2.5 12.5V3.5C2.5 2.94772 2.94772 2.5 3.5 2.5H10.5L13.5 5.5V12.5C13.5 13.0523 13.0523 13.5 12.5 13.5Z"/>
-          <path d="M5.5 2.5V5.5H10.5"/>
-          <path d="M5.5 13.5V9.5H10.5V13.5"/>
-        </svg>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" class="dsh-icon" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>
         <span>创建画板副本...</span>
       </div>
 
@@ -286,29 +255,15 @@
 
       <!-- 导出组：导出文件与图片 -->
       <div id="dsh-act-export" class="dsh-doc-action-opt">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
-          <path d="M3 2.5C3 1.94772 3.44772 1.5 4 1.5H9.5L13 5V13.5C13 14.0523 12.5523 14.5 12 14.5H4C3.44772 14.5 3 14.0523 3 13.5V2.5Z"/>
-          <path d="M9 1.5V5.5H13"/>
-          <path d="M8 7.5V11.5M8 11.5L6 9.5M8 11.5L10 9.5"/>
-        </svg>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" class="dsh-icon" aria-hidden="true"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></svg>
         <span>导出画板文件 (.drawnix)</span>
       </div>
       <div id="dsh-act-export-png" class="dsh-doc-action-opt">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
-          <rect x="2.5" y="2.5" width="11" height="11" rx="2"/>
-          <circle cx="5.5" cy="5.5" r="1"/>
-          <path d="M2.5 11L6 7.5L9.5 11M8.5 10L10.5 8L13.5 11"/>
-        </svg>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" class="dsh-icon" aria-hidden="true"><path d="M5.9 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-12a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" /><path d="M2.9 16.5l4.4-3.4 3 2.7 5.6-4.5 5 4.9" /><circle cx="8" cy="8.5" r="1.4" fill="currentColor" stroke="none" /></svg>
         <span>导出为图片 (PNG)</span>
       </div>
       <div id="dsh-act-export-svg" class="dsh-doc-action-opt">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
-          <path d="M3 3H6V6H3Z"/>
-          <path d="M10 3H13V6H10Z"/>
-          <path d="M3 10H6V13H3Z"/>
-          <path d="M10 10H13V13H10Z"/>
-          <path d="M4.5 6V10M11.5 6V10M6 4.5H10M6 11.5H10"/>
-        </svg>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" class="dsh-icon" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 12.5 8 15l2 2.5" /><path d="m14 12.5 2 2.5-2 2.5" /></svg>
         <span>导出为矢量图 (SVG)</span>
       </div>
 
@@ -316,11 +271,7 @@
 
       <!-- 画布重置组：清空画布 (带警告色) -->
       <div id="dsh-act-clear" class="dsh-doc-action-opt dsh-opt-warning">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
-          <path d="M2.5 13.5H13.5"/>
-          <path d="M5.5 13.5L10.5 4.5L13 6L8 15"/>
-          <path d="M4 11L8 13.5"/>
-        </svg>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" class="dsh-icon" aria-hidden="true"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21" /><path d="m5.082 11.09 8.828 8.828" /></svg>
         <span>清空画布内容...</span>
       </div>
     </div>
@@ -357,9 +308,7 @@
     <div id="dsh-delete-modal-backdrop" class="dsh-modal-backdrop">
       <div class="dsh-modal-card">
         <h3 class="dsh-modal-title dsh-modal-title--danger">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
-            <path d="M3 4.5H13M6 4.5V2.5C6 2.22386 6.22386 2 6.5 2H9.5C9.77614 2 10 2.22386 10 2.5V4.5M4.5 4.5V13C4.5 13.5523 4.94772 14 5.5 14H10.5C11.0523 14 11.5 13.5523 11.5 13V4.5"/>
-          </svg>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false" class="dsh-icon" aria-hidden="true"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
           删除画板确认
         </h3>
         <p class="dsh-modal-desc">
@@ -376,10 +325,7 @@
     <div id="dsh-clear-modal-backdrop" class="dsh-modal-backdrop">
       <div class="dsh-modal-card">
         <h3 class="dsh-modal-title dsh-modal-title--warning">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
-            <path d="M8 2.5L1.5 13.5H14.5L8 2.5Z"/>
-            <path d="M8 6.5V9.5M8 11.5H8.01"/>
-          </svg>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false" class="dsh-icon" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></svg>
           清空画布确认
         </h3>
         <p class="dsh-modal-desc">
@@ -785,13 +731,13 @@
         }
 
         var FILE_ITEM_ICON_SVG =
-          '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" style="flex-shrink:0">' +
-          '<path d="M3 2.5C3 1.94772 3.44772 1.5 4 1.5H9.5L13 5V13.5C13 14.0523 12.5523 14.5 12 14.5H4C3.44772 14.5 3 14.0523 3 13.5V2.5Z"/>' +
-          '<path d="M9 1.5V5.5H13"/>' +
+          '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" class="dsh-icon" aria-hidden="true">' +
+          '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />' +
+          '<path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" />' +
           '</svg>';
         var FILE_CHECK_ICON_SVG =
-          '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-          '<path d="M3.5 8.5L6.5 11.5L12.5 4.5"/>' +
+          '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" class="dsh-icon" aria-hidden="true">' +
+          '<path d="M20 6 9 17l-5-5" />' +
           '</svg>';
 
         // 渲染下拉菜单中的文件清单（纯 DOM 节点构建，彻底杜绝文件名/路径引起的 DOM XSS 与引号截断）

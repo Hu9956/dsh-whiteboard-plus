@@ -1,8 +1,10 @@
 import { useState, useRef, useEffect, useLayoutEffect, createElement } from 'react'
 import {
+  BoardIcon,
   Button,
   CheckIcon,
   ChevronDownIcon,
+  DSH_CODE_FONT_STACK,
   EmptyState,
   FolderIcon,
   LoadingState,
@@ -12,6 +14,7 @@ import {
   injectPluginStyles,
   mountDshUiStyles,
   syncHostThemeToIframe,
+  useOverlayLayer,
   type ToastData,
 } from '@kewen/dsh-ui'
 
@@ -79,7 +82,7 @@ const whiteboardClientCss = `
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  z-index: 60;
+  z-index: 1100;
   width: 264px;
   max-height: 320px;
 }
@@ -117,6 +120,7 @@ const whiteboardClientCss = `
   corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round));
   background: var(--dsh-surface-sunken);
   color: var(--dsw-alias-label-secondary);
+  font-family: var(--ds-font-family-code, ${DSH_CODE_FONT_STACK});
   font-size: var(--dsh-text-sm, 12px);
   line-height: 1.5;
   word-break: break-all;
@@ -671,31 +675,7 @@ function resolveEffectiveTabTarget(tabInfo: any): {
 }
 
 function WhiteboardMiniIcon({ size = 14 }: { size?: number }) {
-  return createElement(
-    'svg',
-    {
-      width: size,
-      height: size,
-      viewBox: '0 0 16 16',
-      fill: 'none',
-      'aria-hidden': 'true',
-    },
-    createElement('rect', {
-      x: 2,
-      y: 2,
-      width: 12,
-      height: 10,
-      rx: 1.5,
-      stroke: 'currentColor',
-      strokeWidth: 1.3,
-    }),
-    createElement('path', {
-      d: 'M5 9L7 7L10 10L12 8',
-      stroke: 'currentColor',
-      strokeWidth: 1.3,
-      strokeLinecap: 'round',
-    }),
-  )
+  return createElement(BoardIcon, { size })
 }
 
 /** Tab Title chip displayed on the tab bar */
@@ -789,23 +769,29 @@ export function WhiteboardFilePicker({
     }
   }, [workspace])
 
-  useEffect(() => {
-    if (typeof document === 'undefined') return
-    const onPointerDown = (e: MouseEvent) => {
-      const target = e.target as Element | null
-      if (target?.closest?.('.dsh-wb-doc-actions')) return
-      onClose()
-    }
-    document.addEventListener('mousedown', onPointerDown)
-    return () => document.removeEventListener('mousedown', onPointerDown)
-  }, [onClose])
+  const popoverRef = useRef<HTMLDivElement | null>(null)
+  const { zIndex } = useOverlayLayer({
+    open: true,
+    tier: 'menu',
+    containsNode: (node) => {
+      const el = popoverRef.current
+      if (!el) return false
+      if (el.contains(node)) return true
+      const actions = el.closest('.dsh-wb-doc-actions')
+      return Boolean(actions && actions.contains(node))
+    },
+    onEscape: onClose,
+    onPointerDownOutside: onClose,
+  })
 
   return createElement(
     MenuSurface,
     {
+      ref: popoverRef,
       compact: true,
       origin: 'top right',
       className: 'dsh-wb-picker-popover',
+      style: { zIndex },
       role: 'menu',
       'aria-label': '切换工作区画板',
     },
@@ -813,7 +799,7 @@ export function WhiteboardFilePicker({
       ? createElement(LoadingState, { title: '加载白板列表…' })
       : files.length === 0
         ? createElement(EmptyState, {
-            icon: createElement(FolderIcon, null),
+            icon: createElement(FolderIcon, { size: 18, tone: 'tertiary' }),
             title: '暂无白板文件',
             description: '可在白板内新建画板',
           })
@@ -836,10 +822,10 @@ export function WhiteboardFilePicker({
                     onClose()
                   },
                 },
-                createElement(FolderIcon, null),
+                createElement(FolderIcon, { size: 14, tone: 'tertiary' }),
                 createElement('span', { className: 'dsh-wb-picker-name' }, file.name || file.path),
                 isCurrent
-                  ? createElement('span', { className: 'dsh-wb-picker-check' }, createElement(CheckIcon, null))
+                  ? createElement('span', { className: 'dsh-wb-picker-check' }, createElement(CheckIcon, { size: 14 }))
                   : null,
               )
             }),
@@ -1225,14 +1211,9 @@ export function WhiteboardPanel() {
   return createElement(DrawnixPane, { useTabInfo: usePanelTabInfo })
 }
 
-/** 官方侧栏面板列表里的白板图标 */
+/** 官方侧栏面板列表里的白板图标（统一走 @kewen/dsh-ui BoardIcon 24×24 1.00px 恒定线宽） */
 export function WhiteboardPanelIcon({ size = 18 }: { size?: number }) {
-  return createElement(
-    'svg',
-    { width: size, height: size, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true' },
-    createElement('rect', { x: 2, y: 2, width: 12, height: 10, rx: 1.5, stroke: 'currentColor', strokeWidth: 1.2 }),
-    createElement('path', { d: 'M5 9L7 7L10 10L12 8', stroke: 'currentColor', strokeWidth: 1.2, strokeLinecap: 'round' }),
-  )
+  return createElement(BoardIcon, { size })
 }
 
 /** 挂载在普通文件文档查看器操作栏的“在白板中编辑”按钮与快速文件切换浮层 */
@@ -1264,7 +1245,7 @@ export function OpenInDrawnixAction({ absolutePath, ctx }: { absolutePath?: stri
       {
         variant: 'toolbar',
         size: 'sm',
-        icon: createElement(WhiteboardMiniIcon, { size: 13 }),
+        icon: createElement(WhiteboardMiniIcon, { size: 14 }),
         tip: '在 Drawnix 白板中图形化编辑',
         title: '在 Drawnix 白板中图形化编辑',
         onClick: () => openPathInDrawnix(absolutePath),
@@ -1282,7 +1263,7 @@ export function OpenInDrawnixAction({ absolutePath, ctx }: { absolutePath?: stri
         'aria-expanded': pickerOpen,
         onClick: () => setPickerOpen(open => !open),
       },
-      createElement(ChevronDownIcon, null),
+      createElement(ChevronDownIcon, { size: 14 }),
     ),
     pickerOpen
       ? createElement(WhiteboardFilePicker, {

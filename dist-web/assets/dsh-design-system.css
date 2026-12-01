@@ -1,10 +1,10 @@
 /**
- * DeepSeek Workspace (DSW) & @kewen/dsh-ui v0.2.3 Design System Skin for Drawnix
+ * DeepSeek Workspace (DSW) & @kewen/dsh-ui v0.2.25 Design System Skin for Drawnix
  * - Standalone fallback aligned to DSH CDS 2.0 (hostFallbackTokensCss: 4 / 8 / 12 / 16 / 20 / 28px)
  * - Live host sync compatible (html[style] from syncHostThemeToIframe, html[data-hs-active], body[data-ds-dark-theme], :root[data-theme])
  * - Shared 待办栏透影 glass (--dsh-menu-surface-fill, blur(8px) saturate(1.3), --dsh-glass-shadow)
  * - Curvature dual-track (round on 50% / 999px; var(--dsh-corner-shape, var(--dsw-corner-shape, round)) on rounded rects)
- * - 100% @media (hover: hover) pointer guard on all :hover selectors
+ * - 100% @media (hover: hover) pointer guard on all :hover selectors + 2px blue keyboard :focus-visible rings
  */
 
 /* ================================================================
@@ -575,17 +575,26 @@ body,
   corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
 }
 
-.drawnix .menu .menu-item:focus,
-.drawnix .menu .menu-item:focus-visible,
-.drawnix .menu .menu-item-base:focus,
-.drawnix .menu .menu-item-base:focus-visible,
-.drawnix .menu button:focus,
-.drawnix .menu button:focus-visible,
-.drawnix .menu a:focus,
-.drawnix .menu a:focus-visible,
-.drawnix *:focus-visible {
+.drawnix .menu .menu-item:focus:not(:focus-visible),
+.drawnix .menu .menu-item-base:focus:not(:focus-visible),
+.drawnix .menu button:focus:not(:focus-visible),
+.drawnix .menu a:focus:not(:focus-visible) {
   outline: none !important;
   box-shadow: none !important;
+}
+
+.drawnix .menu .menu-item:focus-visible,
+.drawnix .menu .menu-item-base:focus-visible,
+.drawnix .menu button:focus-visible,
+.drawnix .menu a:focus-visible,
+.drawnix .island button:focus-visible,
+.dsh-doc-btn:focus-visible,
+.dsh-doc-refresh-btn:focus-visible,
+.dsh-doc-item:focus-visible,
+.dsh-doc-action-opt:focus-visible,
+.dsh-btn:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsh-focus-ring-color, var(--dsw-alias-state-business-primary)) !important;
+  outline-offset: 2px;
 }
 
 .drawnix .menu .menu-item svg,
@@ -919,7 +928,7 @@ body,
   border-width: 2.5px !important;
   box-sizing: border-box !important;
   display: inline-block !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2) !important;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--dsw-alias-bg-mask-1) 45%, transparent) !important;
 }
 
 .drawnix .popup-toolbar .property-button .fill-label,
@@ -930,12 +939,7 @@ body,
   corner-shape: round !important;
   box-sizing: border-box !important;
   display: inline-block !important;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.3), 0 1px 3px rgba(0, 0, 0, 0.25) !important;
-}
-
-:root[data-theme="light"] .drawnix .popup-toolbar .property-button .fill-label,
-:root[data-theme="light"] .drawnix .popup-toolbar .property-button .color-label {
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2), 0 1px 2px rgba(0, 0, 0, 0.1) !important;
+  box-shadow: 0 0 0 1px var(--dsw-alias-border-l4), 0 1px 3px color-mix(in srgb, var(--dsw-alias-bg-mask-1) 45%, transparent) !important;
 }
 
 .drawnix .popup-toolbar .background-color-icon {
@@ -1125,7 +1129,7 @@ body,
   corner-shape: var(--dsh-corner-shape, var(--dsw-corner-shape, round)) !important;
   padding: 1px 6px !important;
   margin-left: -6px !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14) !important;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--dsw-alias-bg-mask-1) 35%, transparent) !important;
   color: var(--dsw-canvas-text) !important;
   white-space: nowrap !important;
   line-height: 1.3 !important;
@@ -1229,8 +1233,6 @@ body,
 }
 
 .dsh-doc-icon-wrap svg {
-  width: 14px;
-  height: 14px;
   display: block;
 }
 
@@ -1278,11 +1280,6 @@ body,
   color: var(--dsw-text-secondary);
   transition: transform var(--dsh-dur-release, 150ms) ease;
   margin-left: 1px;
-}
-
-.dsh-doc-chevron svg {
-  width: 11px;
-  height: 11px;
 }
 
 .dsh-doc-dropdown.open ~ .dsh-doc-btn .dsh-doc-chevron,
@@ -1567,8 +1564,6 @@ body,
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 15px !important;
-  height: 15px !important;
   transform: none !important;
 }
 

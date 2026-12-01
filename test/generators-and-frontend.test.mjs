@@ -939,4 +939,19 @@ test('dist-web/assets/dsh-design-system.css and dsh-whiteboard-plus pass check-t
   assert.equal(skinCss.includes('.drawnix .dx-SelectContent::before'), true)
   assert.equal(skinCss.includes('.dsh-doc-dropdown::before'), true)
   assert.equal(skinCss.includes('.dsh-doc-submenu::before'), true)
+
+  // Verify 1.00px icon constitution in dist-web/index.html (zero legacy 16x16 / 15x15 SVGs)
+  const html = readFileSync(htmlPath, 'utf8')
+  const svgTags = [...html.matchAll(/<svg\b[^>]*>/g)].map((m) => m[0])
+  assert.ok(svgTags.length >= 19, `Expected >= 19 unified dsh-icon SVGs in dist-web/index.html, got ${svgTags.length}`)
+  for (const tag of svgTags) {
+    assert.ok(tag.includes('viewBox="0 0 24 24"'), `SVG must use 24x24 viewBox: ${tag}`)
+    assert.ok(tag.includes('dsh-icon'), `SVG must carry dsh-icon class: ${tag}`)
+    assert.ok(
+      (tag.includes('width="14"') && tag.includes('stroke-width="1.7"'))
+        || (tag.includes('width="16"') && tag.includes('stroke-width="1.5"')),
+      `SVG must follow 1.00px desktop stroke scale (14→1.7, 16→1.5): ${tag}`,
+    )
+  }
+  assert.equal(/\.drawnix\s+\*:focus-visible\s*\{[^}]*outline:\s*none/.test(skinCss), false, 'Must not suppress keyboard :focus-visible globally')
 })
